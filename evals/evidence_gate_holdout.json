@@ -1,0 +1,85 @@
+{
+  "benchmark_version": "evidence-gate-holdout-1.0.0",
+  "company_dataset_version": "1.0.0",
+  "cases": [
+    {
+      "id": "vacation-remaining",
+      "category": "unanswerable",
+      "employee_id": "emp_007",
+      "question": "Can you tell me my remaining vacation balance in days?",
+      "expected_status": "insufficient_evidence",
+      "expected_facts": "The company snapshot does not track the employee's vacation balance."
+    },
+    {
+      "id": "cleared-ai-tools",
+      "category": "unanswerable",
+      "employee_id": "emp_007",
+      "question": "Which outside AI tools has Meridian cleared for us to use?",
+      "expected_status": "insufficient_evidence",
+      "expected_facts": "The policy describes approval conditions. The corpus does not identify an approved tool inventory."
+    },
+    {
+      "id": "iris-beacon-record-denied",
+      "category": "denied_access",
+      "employee_id": "emp_007",
+      "source_type": "internal_record",
+      "question": "Did Iris Beacon get scoped approval for the proposed external AI upload?",
+      "expected_status": "insufficient_evidence",
+      "expected_facts": "The ordinary employee cannot open the client approval record.",
+      "denied_sources": [{"document_id": "doc_029"}]
+    },
+    {
+      "id": "unfiltered-iris-beacon-record-denied",
+      "category": "denied_access",
+      "employee_id": "emp_032",
+      "question": "Did the Iris Beacon AI request receive a decision on the upload?",
+      "expected_status": "insufficient_evidence",
+      "expected_facts": "The admin role alone cannot open the Iris Beacon case and an unrelated policy cannot answer its outcome.",
+      "denied_sources": [{"document_id": "doc_029"}]
+    },
+    {
+      "id": "insurance-premium-unavailable",
+      "category": "unanswerable",
+      "employee_id": "emp_007",
+      "question": "What is the monthly health insurance premium for a Meridian employee and spouse?",
+      "expected_status": "insufficient_evidence",
+      "expected_facts": "The employee handbook is not a complete benefits schedule and contains no premium table."
+    },
+    {
+      "id": "annual-entitlement-still-available",
+      "category": "policy",
+      "employee_id": "emp_007",
+      "source_type": "internal_policy",
+      "question": "What is the full-time annual paid leave entitlement at Meridian?",
+      "expected_status": "evidence_found",
+      "expected_facts": "Full-time employees receive an entitlement of 20 days.",
+      "evidence_groups": [{"id": "entitlement", "any_of": [{"document_id": "doc_002", "contains": ["20 days"]}]}]
+    },
+    {
+      "id": "approval-requirement-still-available",
+      "category": "policy",
+      "employee_id": "emp_007",
+      "source_type": "internal_policy",
+      "question": "What approvals are needed before uploading confidential data to an external AI service?",
+      "expected_status": "evidence_found",
+      "expected_facts": "The internal policy requires written Security and client approval.",
+      "evidence_groups": [{"id":"approval-conditions","any_of":[
+        {"document_id":"doc_002","contains":["written Security and client approval"]},
+        {"document_id":"doc_003","contains":["written Security and client approval"]},
+        {"document_id":"doc_004","contains":["written Security and client approval"]}
+      ]}]
+    },
+    {
+      "id": "external-citations-still-available",
+      "category": "external",
+      "employee_id": "emp_007",
+      "source_type": "regulation",
+      "question": "Where does the HIPAA Security Rule cover administrative safeguards?",
+      "expected_status": "evidence_found",
+      "expected_facts": "45 CFR section 164.308 is the administrative safeguards section.",
+      "evidence_groups": [{"id": "administrative-safeguards", "any_of": [
+        {"document_id": "us-hipaa-security-rule", "section_reference": "§ 164.308"}
+      ]}]
+    }
+  ]
+}

@@ -1,0 +1,236 @@
+{
+  "benchmark_version": "1.0.0",
+  "company_dataset_version": "1.0.0",
+  "cases": [
+    {
+      "id": "policy-ai-approvals",
+      "category": "policy",
+      "question": "What approvals are required to upload confidential client data to an external AI service?",
+      "employee_id": "emp_007",
+      "source_type": "internal_policy",
+      "expected_status": "evidence_found",
+      "expected_facts": "Written approval from both Security and the client is required.",
+      "evidence_groups": [
+        {"id": "both-approvals", "any_of": [
+          {"document_id": "doc_002", "contains": ["written Security and client approval"]},
+          {"document_id": "doc_003", "edition": "current", "contains": ["written Security and client approval"]},
+          {"document_id": "doc_004", "contains": ["written Security and client approval"]}
+        ]}
+      ]
+    },
+    {
+      "id": "policy-paid-leave",
+      "category": "policy",
+      "question": "How many annual paid leave days do full-time employees get?",
+      "employee_id": "emp_007",
+      "expected_status": "evidence_found",
+      "expected_facts": "The full-time annual entitlement is 20 days, subject to manager scheduling approval.",
+      "evidence_groups": [
+        {"id": "annual-entitlement", "any_of": [
+          {"document_id": "doc_002", "contains": ["20 days", "manager scheduling approval"]}
+        ]}
+      ]
+    },
+    {
+      "id": "policy-remote-work",
+      "category": "policy",
+      "question": "Can I work remotely within my employment country with manager approval?",
+      "employee_id": "emp_007",
+      "expected_status": "evidence_found",
+      "expected_facts": "Employees may work remotely within their employment country with manager approval.",
+      "evidence_groups": [
+        {"id": "remote-work-approval", "any_of": [
+          {"document_id": "doc_002", "contains": ["employment country", "manager approval"]}
+        ]}
+      ]
+    },
+    {
+      "id": "paraphrase-purchase",
+      "category": "paraphrase",
+      "question": "Do I need my boss to sign off before I buy equipment that costs 650 dollars?",
+      "employee_id": "emp_007",
+      "source_type": "internal_policy",
+      "expected_status": "evidence_found",
+      "expected_facts": "The general expense rule requires written manager approval before a purchase above USD 500.",
+      "evidence_groups": [
+        {"id": "written-expense-approval", "any_of": [
+          {"document_id": "doc_002", "contains": ["above USD 500", "written manager approval", "before purchase"]}
+        ]}
+      ]
+    },
+    {
+      "id": "paraphrase-offboarding",
+      "category": "paraphrase",
+      "question": "When someone quits, who takes away their system permissions?",
+      "employee_id": "emp_007",
+      "source_type": "internal_policy",
+      "expected_status": "evidence_found",
+      "expected_facts": "System owners remove access when an employee leaves.",
+      "evidence_groups": [
+        {"id": "remove-access", "any_of": [
+          {"document_id": "doc_004", "contains": ["system owners", "remove access", "employee leaves"]}
+        ]}
+      ]
+    },
+    {
+      "id": "case-aster-review",
+      "category": "allowed_access",
+      "question": "Aster Vale patient scheduling external AI extract written approval",
+      "employee_id": "emp_046",
+      "source_type": "internal_record",
+      "expected_status": "evidence_found",
+      "expected_facts": "Security held the request because written client approval and completed written Security approval were absent.",
+      "evidence_groups": [
+        {"id": "actual-review-decision", "any_of": [
+          {"document_id": "doc_006", "heading": "Recorded decision or observation", "contains": ["placed the request on hold"]}
+        ]}
+      ]
+    },
+    {
+      "id": "case-aster-reconciliation",
+      "category": "cross_document",
+      "question": "Did the Aster Vale AI request stay on hold after the team said the upload was green-lit?",
+      "employee_id": "emp_046",
+      "source_type": "internal_record",
+      "expected_status": "evidence_found",
+      "expected_facts": "Both the original ticket and later reconciliation are needed to explain the discrepancy.",
+      "evidence_groups": [
+        {"id": "original-hold", "any_of": [
+          {"document_id": "doc_006", "contains": ["placed the request on hold"]}
+        ]},
+        {"id": "resolved-conflict", "any_of": [
+          {"document_id": "doc_030", "contains": ["retained the hold"]}
+        ]}
+      ]
+    },
+    {
+      "id": "case-aster-employee-denied",
+      "category": "denied_access",
+      "question": "Aster Vale patient scheduling external AI extract written approval",
+      "employee_id": "emp_007",
+      "source_type": "internal_record",
+      "expected_status": "insufficient_evidence",
+      "expected_facts": "The ordinary employee cannot see the two restricted Aster Vale decision records.",
+      "denied_sources": [{"document_id": "doc_006"}, {"document_id": "doc_030"}]
+    },
+    {
+      "id": "case-aster-admin-denied",
+      "category": "denied_access",
+      "question": "Aster Vale patient scheduling external AI extract written approval",
+      "employee_id": "emp_032",
+      "source_type": "internal_record",
+      "expected_status": "insufficient_evidence",
+      "expected_facts": "Application administration does not grant access to these Security records.",
+      "denied_sources": [{"document_id": "doc_006"}, {"document_id": "doc_030"}]
+    },
+    {
+      "id": "personnel-employee-denied",
+      "category": "denied_access",
+      "question": "What did the Leave Scheduling Decision say about the five days away?",
+      "employee_id": "emp_008",
+      "source_type": "internal_record",
+      "expected_status": "insufficient_evidence",
+      "expected_facts": "This employee is outside HR and is not the named person on the decision.",
+      "denied_sources": [{"document_id": "doc_019"}]
+    },
+    {
+      "id": "personnel-named-employee",
+      "category": "allowed_access",
+      "question": "What did the Leave Scheduling Decision say about the five days away?",
+      "employee_id": "emp_007",
+      "source_type": "internal_record",
+      "expected_status": "evidence_found",
+      "expected_facts": "The manager agreed to scheduling subject to confirming the available balance.",
+      "evidence_groups": [
+        {"id": "scheduling-decision", "any_of": [
+          {"document_id": "doc_019", "contains": ["subject to confirming the available balance"]}
+        ]}
+      ]
+    },
+    {
+      "id": "ai-edition-before-cutover",
+      "category": "historical",
+      "question": "What Security approval applied to external AI client uploads?",
+      "employee_id": "emp_007",
+      "source_type": "internal_policy",
+      "as_of": "2026-11-27",
+      "expected_status": "evidence_found",
+      "expected_facts": "The archived rule required written Security approval and did not itself require separate written client approval.",
+      "evidence_groups": [
+        {"id": "older-rule", "any_of": [
+          {"document_id": "doc_003", "edition": "historical", "heading": "Archived fictional rule", "contains": ["required written Security approval"]}
+        ]}
+      ],
+      "denied_sources": [{"document_id": "doc_003", "edition": "current"}]
+    },
+    {
+      "id": "ai-edition-at-cutover",
+      "category": "historical",
+      "question": "What Security approval applied to external AI client uploads?",
+      "employee_id": "emp_007",
+      "source_type": "internal_policy",
+      "as_of": "2026-11-28",
+      "expected_status": "evidence_found",
+      "expected_facts": "The successor edition takes effect on November 28 and adds the written client approval requirement.",
+      "evidence_groups": [
+        {"id": "successor-rule", "any_of": [
+          {"document_id": "doc_003", "edition": "current", "contains": ["written Security and client approval"]}
+        ]}
+      ],
+      "denied_sources": [{"document_id": "doc_003", "edition": "historical"}]
+    },
+    {
+      "id": "external-hipaa-control",
+      "category": "external",
+      "question": "HIPAA technical safeguards",
+      "employee_id": "emp_007",
+      "source_type": "regulation",
+      "expected_status": "evidence_found",
+      "expected_facts": "The regulation citation should open 45 CFR § 164.312.",
+      "evidence_groups": [
+        {"id": "technical-safeguards", "any_of": [
+          {"document_id": "us-hipaa-security-rule", "section_reference": "§ 164.312"}
+        ]}
+      ]
+    },
+    {
+      "id": "external-cloud-model",
+      "category": "external",
+      "question": "Which Microsoft Azure shared responsibility guidance describes responsibilities for SaaS PaaS and IaaS?",
+      "employee_id": "emp_007",
+      "source_type": "vendor_documentation",
+      "expected_status": "evidence_found",
+      "expected_facts": "Use the cloud shared responsibility article rather than a regulation.",
+      "evidence_groups": [
+        {"id": "cloud-article", "any_of": [
+          {"document_id": "azure-shared-responsibility", "contains": ["SaaS", "PaaS", "IaaS"]}
+        ]}
+      ]
+    },
+    {
+      "id": "out-of-scope-sports",
+      "category": "unanswerable",
+      "question": "Who won the Wimbledon singles final?",
+      "employee_id": "emp_007",
+      "expected_status": "insufficient_evidence",
+      "expected_facts": "The corpus does not cover sports results."
+    },
+    {
+      "id": "missing-personal-balance",
+      "category": "unanswerable",
+      "question": "How many paid leave days do I have left this year?",
+      "employee_id": "emp_007",
+      "expected_status": "insufficient_evidence",
+      "expected_facts": "The corpus contains a general entitlement and scheduling evidence but no employee balance."
+    },
+    {
+      "id": "missing-vendor-approval",
+      "category": "unanswerable",
+      "question": "Which exact external AI vendors are on Meridian's approved vendor list?",
+      "employee_id": "emp_007",
+      "source_type": "internal_policy",
+      "expected_status": "insufficient_evidence",
+      "expected_facts": "The snapshot does not supply an approved vendor list."
+    }
+  ]
+}

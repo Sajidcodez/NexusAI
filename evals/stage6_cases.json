@@ -1,0 +1,534 @@
+{
+  "benchmark_version": "stage6-50-v1",
+  "company_dataset_version": "1.0.0",
+  "expected_case_count": 50,
+  "case_files": [
+    "retrieval_cases.json",
+    "evidence_gate_holdout.json"
+  ],
+  "cases": [
+    {
+      "id": "classification-labels",
+      "category": "policy",
+      "employee_id": "emp_007",
+      "question": "What four classification labels does the information owner use?",
+      "expected_status": "evidence_found",
+      "expected_facts": "The information owner classifies information as public, internal, confidential, or restricted.",
+      "evidence_groups": [
+        {
+          "id": "four-labels",
+          "any_of": [
+            {
+              "document_id": "doc_004",
+              "contains": [
+                "public, internal, confidential, or restricted",
+                "by its owner"
+              ]
+            }
+          ]
+        }
+      ],
+      "source_type": "internal_policy"
+    },
+    {
+      "id": "incident-reporting-channel",
+      "category": "policy",
+      "employee_id": "emp_007",
+      "question": "How quickly should employees report a suspected security incident, and to whom?",
+      "expected_status": "evidence_found",
+      "expected_facts": "Report suspected incidents immediately to Security through the internal incident channel.",
+      "evidence_groups": [
+        {
+          "id": "reporting-obligation",
+          "any_of": [
+            {
+              "document_id": "doc_002",
+              "contains": [
+                "report suspected security incidents to Security immediately",
+                "internal incident channel"
+              ]
+            },
+            {
+              "document_id": "doc_003",
+              "contains": [
+                "report suspected security incidents to Security immediately",
+                "internal incident channel"
+              ]
+            },
+            {
+              "document_id": "doc_004",
+              "contains": [
+                "report suspected security incidents to Security immediately",
+                "internal incident channel"
+              ]
+            }
+          ]
+        }
+      ],
+      "source_type": "internal_policy"
+    },
+    {
+      "id": "code-review-before-merge",
+      "category": "policy",
+      "employee_id": "emp_007",
+      "question": "Do production code changes require another engineer to review them before merging?",
+      "expected_status": "evidence_found",
+      "expected_facts": "Another engineer must review production code changes before they are merged.",
+      "evidence_groups": [
+        {
+          "id": "review-rule",
+          "any_of": [
+            {
+              "document_id": "doc_001",
+              "contains": [
+                "require review by another engineer before merging"
+              ]
+            },
+            {
+              "document_id": "doc_023",
+              "contains": [
+                "require review by another engineer before merging"
+              ]
+            },
+            {
+              "document_id": "doc_024",
+              "contains": [
+                "require review by another engineer before merging"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "aster-handover-approved",
+      "category": "allowed_access",
+      "employee_id": "emp_087",
+      "question": "Did the owner approve the Aster Vale handover of operational responsibility?",
+      "expected_status": "evidence_found",
+      "expected_facts": "The owner approved the responsibility handover, and the retention review remained separate.",
+      "evidence_groups": [
+        {
+          "id": "handover-decision",
+          "any_of": [
+            {
+              "document_id": "doc_009",
+              "heading": "Recorded decision or observation",
+              "contains": [
+                "approved the handover of operational responsibility",
+                "retention review separately"
+              ]
+            }
+          ]
+        }
+      ],
+      "source_type": "internal_record"
+    },
+    {
+      "id": "aster-handover-denied",
+      "category": "denied_access",
+      "employee_id": "emp_007",
+      "question": "Did the owner approve the Aster Vale handover of operational responsibility?",
+      "expected_status": "insufficient_evidence",
+      "expected_facts": "An ordinary engineer does not have access to the Aster Vale handover record.",
+      "source_type": "internal_record",
+      "denied_sources": [
+        {
+          "document_id": "doc_009"
+        }
+      ]
+    },
+    {
+      "id": "build-workspace-review",
+      "category": "allowed_access",
+      "employee_id": "emp_033",
+      "question": "During the Build Workspace quarterly access review, how many entries were marked for removal?",
+      "expected_status": "evidence_found",
+      "expected_facts": "Two entries were marked for removal, without evidence confirming removal.",
+      "evidence_groups": [
+        {
+          "id": "review-outcome",
+          "any_of": [
+            {
+              "document_id": "doc_012",
+              "heading": "Recorded decision or observation",
+              "contains": [
+                "marked the two unmatched entries for removal"
+              ]
+            }
+          ]
+        }
+      ],
+      "source_type": "internal_record"
+    },
+    {
+      "id": "offboarding-unverified-system",
+      "category": "allowed_access",
+      "employee_id": "emp_033",
+      "question": "Which offboarding system remained unverified after the first two removals?",
+      "expected_status": "evidence_found",
+      "expected_facts": "The legacy reporting application was unverified because the team lacked a current membership export.",
+      "evidence_groups": [
+        {
+          "id": "unverified-system",
+          "any_of": [
+            {
+              "document_id": "doc_013",
+              "heading": "Recorded decision or observation",
+              "contains": [
+                "reporting application was marked unverified"
+              ]
+            }
+          ]
+        }
+      ],
+      "source_type": "internal_record"
+    },
+    {
+      "id": "finance-threshold-boundary",
+      "category": "allowed_access",
+      "employee_id": "emp_065",
+      "question": "Did Finance say the USD 500 quote exceeds the purchase approval threshold?",
+      "expected_status": "evidence_found",
+      "expected_facts": "Exactly USD 500 does not exceed the threshold. Reimbursement remained unresolved.",
+      "evidence_groups": [
+        {
+          "id": "threshold-boundary",
+          "any_of": [
+            {
+              "document_id": "doc_022",
+              "heading": "Recorded decision or observation",
+              "contains": [
+                "does not exceed the threshold",
+                "reimbursement"
+              ]
+            }
+          ]
+        }
+      ],
+      "source_type": "internal_record"
+    },
+    {
+      "id": "monitor-request-employee-allowed",
+      "category": "allowed_access",
+      "employee_id": "emp_009",
+      "question": "Did my USD 650 monitor purchase request get written approval?",
+      "expected_status": "evidence_found",
+      "expected_facts": "The named requester can see the manager's written approval of the quoted monitor, which did not confirm reimbursement.",
+      "evidence_groups": [
+        {
+          "id": "written-purchase-approval",
+          "any_of": [
+            {
+              "document_id": "doc_021",
+              "heading": "Recorded decision or observation",
+              "contains": [
+                "recorded written approval",
+                "quoted monitor"
+              ]
+            }
+          ]
+        }
+      ],
+      "source_type": "internal_record"
+    },
+    {
+      "id": "monitor-request-other-employee",
+      "category": "denied_access",
+      "employee_id": "emp_010",
+      "question": "Was the USD 650 monitor purchase request approved?",
+      "expected_status": "insufficient_evidence",
+      "expected_facts": "This employee is neither the requester nor in Finance and cannot see the purchase decision.",
+      "source_type": "internal_record",
+      "denied_sources": [
+        {
+          "document_id": "doc_021"
+        }
+      ]
+    },
+    {
+      "id": "remote-work-request-named-employee",
+      "category": "allowed_access",
+      "employee_id": "emp_008",
+      "question": "Was the Remote Work Request location review approved, or did the manager defer the decision?",
+      "expected_status": "evidence_found",
+      "expected_facts": "The manager deferred the request until the employment country and proposed work location could be verified.",
+      "evidence_groups": [
+        {
+          "id": "remote-work-decision",
+          "any_of": [
+            {
+              "document_id": "doc_020",
+              "heading": "Recorded decision or observation",
+              "contains": [
+                "deferred a decision",
+                "employment country"
+              ]
+            }
+          ]
+        }
+      ],
+      "source_type": "internal_record"
+    },
+    {
+      "id": "remote-work-request-peer-denied",
+      "category": "denied_access",
+      "employee_id": "emp_009",
+      "question": "Was the Remote Work Request location review approved, or did the manager defer the decision?",
+      "expected_status": "insufficient_evidence",
+      "expected_facts": "The peer is not the named employee or in HR, so the decision is inaccessible.",
+      "source_type": "internal_record",
+      "denied_sources": [
+        {
+          "document_id": "doc_020"
+        }
+      ]
+    },
+    {
+      "id": "iris-scoped-approval",
+      "category": "allowed_access",
+      "employee_id": "emp_046",
+      "question": "What exactly did the Iris Beacon scoped external AI approval cover?",
+      "expected_status": "evidence_found",
+      "expected_facts": "The approval covered the selected service, input, and project task only.",
+      "evidence_groups": [
+        {
+          "id": "approved-scope",
+          "any_of": [
+            {
+              "document_id": "doc_029",
+              "heading": "Recorded decision or observation",
+              "contains": [
+                "selected service, input, and project task"
+              ]
+            }
+          ]
+        }
+      ],
+      "source_type": "internal_record"
+    },
+    {
+      "id": "elm-missing-client-approval",
+      "category": "allowed_access",
+      "employee_id": "emp_047",
+      "question": "Was the Elm Circuit code summary upload blocked because client approval was missing?",
+      "expected_status": "evidence_found",
+      "expected_facts": "The upload remained blocked. The Security decision did not supply client approval.",
+      "evidence_groups": [
+        {
+          "id": "missing-client-decision",
+          "any_of": [
+            {
+              "document_id": "doc_007",
+              "heading": "Recorded decision or observation",
+              "contains": [
+                "kept the upload blocked",
+                "missing client approval"
+              ]
+            }
+          ]
+        }
+      ],
+      "source_type": "internal_record"
+    },
+    {
+      "id": "backup-retry-unverified",
+      "category": "allowed_access",
+      "employee_id": "emp_033",
+      "question": "Did the daily production backup run complete, or was an incomplete transfer scheduled for retry?",
+      "expected_status": "evidence_found",
+      "expected_facts": "Two jobs completed and an incomplete transfer was scheduled for retry. The record does not confirm a successful retry.",
+      "evidence_groups": [
+        {
+          "id": "backup-run",
+          "any_of": [
+            {
+              "document_id": "doc_025",
+              "heading": "Recorded decision or observation",
+              "contains": [
+                "recorded the transfer as incomplete",
+                "scheduled a retry"
+              ]
+            }
+          ]
+        }
+      ],
+      "source_type": "internal_record"
+    },
+    {
+      "id": "restore-exercise-scope",
+      "category": "allowed_access",
+      "employee_id": "emp_033",
+      "question": "What was the successful restoration scope in the quarterly restore exercise?",
+      "expected_status": "evidence_found",
+      "expected_facts": "The successful sample restoration covered one dataset and one exercise environment, with validation follow-up still needed.",
+      "evidence_groups": [
+        {
+          "id": "restore-scope",
+          "any_of": [
+            {
+              "document_id": "doc_026",
+              "heading": "Recorded decision or observation",
+              "contains": [
+                "successful restoration for the sample",
+                "one dataset and one exercise environment"
+              ]
+            }
+          ]
+        }
+      ],
+      "source_type": "internal_record"
+    },
+    {
+      "id": "production-change-comparison",
+      "category": "cross_document",
+      "employee_id": "emp_007",
+      "question": "Compare the Reporting Export change review with the Pending Reviewer change. Which was approved?",
+      "expected_status": "evidence_found",
+      "expected_facts": "The reporting export revision was approved by a second engineer. The other production change remained pending.",
+      "evidence_groups": [
+        {
+          "id": "export-approved",
+          "any_of": [
+            {
+              "document_id": "doc_023",
+              "heading": "Recorded decision or observation",
+              "contains": [
+                "second engineer approved the reviewed revision"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "other-pending",
+          "any_of": [
+            {
+              "document_id": "doc_024",
+              "heading": "Recorded decision or observation",
+              "contains": [
+                "kept the change pending"
+              ]
+            }
+          ]
+        }
+      ],
+      "source_type": "internal_record"
+    },
+    {
+      "id": "two-hipaa-sections",
+      "category": "external",
+      "employee_id": "emp_007",
+      "question": "Find 45 CFR §§ 164.308 and 164.312.",
+      "expected_status": "evidence_found",
+      "expected_facts": "Cite § 164.308 for administrative safeguards and § 164.312 for technical safeguards.",
+      "evidence_groups": [
+        {
+          "id": "administrative",
+          "any_of": [
+            {
+              "document_id": "us-hipaa-security-rule",
+              "section_reference": "§ 164.308"
+            }
+          ]
+        },
+        {
+          "id": "technical",
+          "any_of": [
+            {
+              "document_id": "us-hipaa-security-rule",
+              "section_reference": "§ 164.312"
+            }
+          ]
+        }
+      ],
+      "source_type": "regulation"
+    },
+    {
+      "id": "missing-regulation-section",
+      "category": "unanswerable",
+      "employee_id": "emp_007",
+      "question": "Find HIPAA § 164.999 in the regulation corpus.",
+      "expected_status": "insufficient_evidence",
+      "expected_facts": "No collected section has that locator. An adjacent section is not evidence for the request.",
+      "source_type": "regulation"
+    },
+    {
+      "id": "wrong-cfr-title",
+      "category": "unanswerable",
+      "employee_id": "emp_007",
+      "question": "Find 42 CFR § 164.308.",
+      "expected_status": "insufficient_evidence",
+      "expected_facts": "The corpus has the similarly numbered section under Title 45, not Title 42.",
+      "source_type": "regulation"
+    },
+    {
+      "id": "privacy-rule-section",
+      "category": "external",
+      "employee_id": "emp_007",
+      "question": "Find 45 CFR § 164.502 in the HIPAA Privacy Rule.",
+      "expected_status": "evidence_found",
+      "expected_facts": "Cite the Privacy Rule at § 164.502.",
+      "evidence_groups": [
+        {
+          "id": "privacy-section",
+          "any_of": [
+            {
+              "document_id": "us-hipaa-privacy-rule",
+              "section_reference": "§ 164.502"
+            }
+          ]
+        }
+      ],
+      "source_type": "regulation"
+    },
+    {
+      "id": "azure-ai-application-layer",
+      "category": "external",
+      "employee_id": "emp_007",
+      "question": "Where does Microsoft Azure AI shared responsibility cover the AI application layer?",
+      "expected_status": "evidence_found",
+      "expected_facts": "The AI application section of Microsoft's AI shared responsibility article is the relevant reference.",
+      "evidence_groups": [
+        {
+          "id": "application-layer",
+          "any_of": [
+            {
+              "document_id": "azure-ai-shared-responsibility",
+              "heading": "AI application"
+            }
+          ]
+        }
+      ],
+      "source_type": "vendor_documentation"
+    },
+    {
+      "id": "iris-retention-duration-missing",
+      "category": "unanswerable",
+      "employee_id": "emp_087",
+      "question": "What exact number of days must Iris Beacon working extracts be retained after project closure?",
+      "expected_status": "insufficient_evidence",
+      "expected_facts": "The inquiry remains open and does not give an applicable retention duration.",
+      "source_type": "internal_record"
+    },
+    {
+      "id": "ai-before-archive-effective",
+      "category": "historical",
+      "employee_id": "emp_007",
+      "question": "What Security approval applied to external AI client uploads?",
+      "expected_status": "insufficient_evidence",
+      "expected_facts": "The selected date predates both AI policy editions in this corpus.",
+      "source_type": "internal_policy",
+      "denied_sources": [
+        {
+          "document_id": "doc_003",
+          "edition": "historical"
+        },
+        {
+          "document_id": "doc_003",
+          "edition": "current"
+        }
+      ],
+      "as_of": "2026-08-29"
+    }
+  ]
+}
