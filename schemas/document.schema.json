@@ -1,0 +1,61 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Synthetic internal document version",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "document_id", "version_id", "title", "knowledge_type", "is_synthetic", "status", "owner_department_id", "confidentiality", "access", "created_date", "effective_date", "expiry_date", "supersedes_version_id", "content_sha256", "provenance"],
+  "properties": {
+    "schema_version": {"const": "1.0.0"},
+    "document_id": {"type": "string", "pattern": "^doc_[0-9]{3}$"},
+    "version_id": {"type": "string", "pattern": "^doc_[0-9]{3}_v[12]_[a-f0-9]{16}$"},
+    "title": {"type": "string", "minLength": 1},
+    "knowledge_type": {"enum": ["internal_reference", "internal_policy", "internal_record"]},
+    "is_synthetic": {"const": true},
+    "status": {"enum": ["draft", "recorded", "superseded"]},
+    "owner_department_id": {"type": "string", "pattern": "^dep_[0-9]{3}$"},
+    "confidentiality": {"enum": ["public", "internal", "confidential", "restricted"]},
+    "access": {
+      "type": "object", "additionalProperties": false,
+      "required": ["audience", "role_ids", "department_ids", "employee_ids"],
+      "properties": {
+        "audience": {"enum": ["all_employees", "restricted"]},
+        "role_ids": {"type": "array", "uniqueItems": true, "items": {"type": "string", "minLength": 1}},
+        "department_ids": {"type": "array", "uniqueItems": true, "items": {"type": "string", "pattern": "^dep_[0-9]{3}$"}},
+        "employee_ids": {"type": "array", "uniqueItems": true, "items": {"type": "string", "pattern": "^emp_[0-9]{3}$"}}
+      }
+    },
+    "created_date": {"type": "string", "format": "date"},
+    "effective_date": {"type": "string", "format": "date"},
+    "expiry_date": {"anyOf": [{"type": "string", "format": "date"}, {"type": "null"}]},
+    "supersedes_version_id": {"anyOf": [{"type": "string", "minLength": 1}, {"type": "null"}]},
+    "content_sha256": {"$ref": "#/$defs/hash"},
+    "provenance": {
+      "type": "object", "additionalProperties": false,
+      "required": ["dataset_version", "dataset_sha256", "source_fact_ids", "source_entities", "template_name", "template_version", "template_sha256", "template_contract_sha256", "generator_version", "method", "llm"],
+      "properties": {
+        "dataset_version": {"type": "string", "minLength": 1},
+        "dataset_sha256": {"$ref": "#/$defs/hash"},
+        "source_fact_ids": {"type": "array", "uniqueItems": true, "items": {"type": "string", "pattern": "^fact_[a-z0-9_]+$"}},
+        "source_entities": {
+          "type": "array", "uniqueItems": true,
+          "items": {
+            "type": "object", "additionalProperties": false, "required": ["collection", "id"],
+            "properties": {
+              "collection": {"enum": ["company", "departments", "employees", "clients", "roles"]},
+              "id": {"type": "string", "minLength": 1}
+            }
+          }
+        },
+        "template_name": {"type": "string", "pattern": "^[a-z_]+[.]md$"},
+        "template_version": {"const": "1.0.0"},
+        "template_sha256": {"$ref": "#/$defs/hash"},
+        "record_spec_sha256": {"$ref": "#/$defs/hash"},
+        "template_contract_sha256": {"$ref": "#/$defs/hash"},
+        "generator_version": {"const": "1.0.0"},
+        "method": {"const": "authored_template"},
+        "llm": {"type": "null"}
+      }
+    }
+  },
+  "$defs": {"hash": {"type": "string", "pattern": "^[a-f0-9]{64}$"}}
+}

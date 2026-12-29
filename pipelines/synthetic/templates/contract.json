@@ -1,0 +1,146 @@
+{
+  "departments": [
+    {
+      "department_id": "dep_001",
+      "name": "Executive"
+    },
+    {
+      "department_id": "dep_002",
+      "name": "Engineering"
+    },
+    {
+      "department_id": "dep_003",
+      "name": "Cloud and IT"
+    },
+    {
+      "department_id": "dep_004",
+      "name": "Cybersecurity and Compliance"
+    },
+    {
+      "department_id": "dep_005",
+      "name": "Human Resources"
+    },
+    {
+      "department_id": "dep_006",
+      "name": "Finance"
+    },
+    {
+      "department_id": "dep_007",
+      "name": "Sales and Client Success"
+    },
+    {
+      "department_id": "dep_008",
+      "name": "Delivery and Operations"
+    }
+  ],
+  "policy_facts": [
+    {
+      "effective_date": "2026-11-28",
+      "fact_id": "fact_001",
+      "is_synthetic": true,
+      "owner_department_id": "dep_004",
+      "statement": "Confidential or client data must not be uploaded to external AI services without written Security and client approval.",
+      "supersedes_fact_id": null,
+      "topic": "external_ai"
+    },
+    {
+      "effective_date": "2026-11-28",
+      "fact_id": "fact_002",
+      "is_synthetic": true,
+      "owner_department_id": "dep_004",
+      "statement": "Company information is classified as public, internal, confidential, or restricted by its owner.",
+      "supersedes_fact_id": null,
+      "topic": "classification"
+    },
+    {
+      "effective_date": "2026-11-28",
+      "fact_id": "fact_003",
+      "is_synthetic": true,
+      "owner_department_id": "dep_003",
+      "statement": "System owners review access quarterly and remove access when an employee leaves.",
+      "supersedes_fact_id": null,
+      "topic": "access_review"
+    },
+    {
+      "effective_date": "2026-11-28",
+      "fact_id": "fact_004",
+      "is_synthetic": true,
+      "owner_department_id": "dep_004",
+      "statement": "Employees report suspected security incidents to Security immediately through the internal incident channel.",
+      "supersedes_fact_id": null,
+      "topic": "incident_reporting"
+    },
+    {
+      "effective_date": "2026-11-28",
+      "fact_id": "fact_005",
+      "is_synthetic": true,
+      "owner_department_id": "dep_005",
+      "statement": "Employees may work remotely within their employment country with manager approval.",
+      "supersedes_fact_id": null,
+      "topic": "remote_work"
+    },
+    {
+      "effective_date": "2026-11-28",
+      "fact_id": "fact_006",
+      "is_synthetic": true,
+      "owner_department_id": "dep_005",
+      "statement": "Full-time employees receive 20 days of annual paid leave, subject to manager scheduling approval.",
+      "supersedes_fact_id": null,
+      "topic": "paid_leave"
+    },
+    {
+      "effective_date": "2026-11-28",
+      "fact_id": "fact_007",
+      "is_synthetic": true,
+      "owner_department_id": "dep_006",
+      "statement": "Expenses above USD 500 require written manager approval before purchase.",
+      "supersedes_fact_id": null,
+      "topic": "expenses"
+    },
+    {
+      "effective_date": "2026-11-28",
+      "fact_id": "fact_008",
+      "is_synthetic": true,
+      "owner_department_id": "dep_007",
+      "statement": "Client data use is limited to the approved project purpose and applicable contract terms.",
+      "supersedes_fact_id": null,
+      "topic": "client_data"
+    },
+    {
+      "effective_date": "2026-11-28",
+      "fact_id": "fact_009",
+      "is_synthetic": true,
+      "owner_department_id": "dep_002",
+      "statement": "Production code changes require review by another engineer before merging.",
+      "supersedes_fact_id": null,
+      "topic": "code_review"
+    },
+    {
+      "effective_date": "2026-11-28",
+      "fact_id": "fact_010",
+      "is_synthetic": true,
+      "owner_department_id": "dep_003",
+      "statement": "Production backups are performed daily and restore exercises are performed quarterly.",
+      "supersedes_fact_id": null,
+      "topic": "backups"
+    },
+    {
+      "effective_date": "2026-11-28",
+      "fact_id": "fact_011",
+      "is_synthetic": true,
+      "owner_department_id": "dep_004",
+      "statement": "Policy owners review internal policies annually and record superseded versions.",
+      "supersedes_fact_id": null,
+      "topic": "policy_review"
+    },
+    {
+      "effective_date": "2026-11-28",
+      "fact_id": "fact_012",
+      "is_synthetic": true,
+      "owner_department_id": "dep_008",
+      "statement": "Project closure includes an owner-approved handover and a review of client data retention requirements.",
+      "supersedes_fact_id": null,
+      "topic": "project_handover"
+    }
+  ]
+}

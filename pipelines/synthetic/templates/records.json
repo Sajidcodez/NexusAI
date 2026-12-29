@@ -1,0 +1,532 @@
+[
+  {
+    "document_id": "doc_006",
+    "title": "AI Review: Aster Vale Health Extract",
+    "owner_department_id": "dep_004",
+    "confidentiality": "confidential",
+    "role_ids": [
+      "role_compliance"
+    ],
+    "department_ids": [
+      "dep_004"
+    ],
+    "employee_ids": [],
+    "source_fact_ids": [
+      "fact_001",
+      "fact_004",
+      "fact_008"
+    ],
+    "client_id": "cli_001",
+    "days_after_policy": 3,
+    "context": "A delivery team asked to submit a sample of patient scheduling entries to an external AI assistant to group common support questions. The request described health data and a project purpose, but linked only to a manager message.",
+    "decision": "Security placed the request on hold. The reviewer found neither written client approval nor a completed written Security approval. The sample stayed in its existing project workspace in this scenario.",
+    "follow_up": "The request remains pending. Collect the two written approvals and confirm the planned use against the project scope and applicable contract terms. The record contains no vendor decision or legal applicability assessment.",
+    "evidence": "The intake described appointment dates, clinic names, and scheduling notes. The manager message expressed support for studying the workflow. Neither the intake nor the message changed the access status of the source extract."
+  },
+  {
+    "document_id": "doc_007",
+    "title": "AI Review: Elm Circuit Code Summary",
+    "owner_department_id": "dep_004",
+    "confidentiality": "confidential",
+    "role_ids": [
+      "role_compliance"
+    ],
+    "department_ids": [
+      "dep_004"
+    ],
+    "employee_ids": [],
+    "source_fact_ids": [
+      "fact_001",
+      "fact_008"
+    ],
+    "client_id": "cli_005",
+    "days_after_policy": 8,
+    "context": "An engineer requested an external AI summary of source code supplied by the client to support an internal architecture discussion. A written Security decision was recorded for the named service and sample, but the client response was still outstanding.",
+    "decision": "The reviewer kept the upload blocked. The Security decision in the ticket addressed only the proposed sample and does not supply the missing client approval.",
+    "follow_up": "Client approval remained outstanding at close of review. A summary of the request or a manager endorsement would not resolve the missing decision. No source code appears in this record.",
+    "evidence": "The Security decision identified the sample under review, the requested summarization purpose, and the named destination. The ticket's separate client decision field contained a pending status at the time the reviewer checked it."
+  },
+  {
+    "document_id": "doc_008",
+    "title": "AI Review: Generic Writing Prompt",
+    "owner_department_id": "dep_004",
+    "confidentiality": "internal",
+    "role_ids": [],
+    "department_ids": [],
+    "employee_ids": [],
+    "source_fact_ids": [
+      "fact_001",
+      "fact_002"
+    ],
+    "client_id": null,
+    "days_after_policy": 10,
+    "context": "An employee asked whether a generic outline for a team agenda could be drafted with an external assistant. The proposed prompt contained no client names, project details, confidential text, or attached files.",
+    "decision": "The reviewer found no indication that this particular prompt triggered the confidential-or-client data condition. The response recorded a narrow interpretation of the sample prompt and made no decision about the service itself.",
+    "follow_up": "The record contains no vendor approval. Adding a client example or an internal document would change the facts the reviewer assessed.",
+    "evidence": "The proposed outline covered announcements, discussion topics, and action items. The intake describes the prompt text the reviewer saw. File uploads and later conversation turns fell outside that review."
+  },
+  {
+    "document_id": "doc_009",
+    "title": "Aster Vale Project Handover",
+    "owner_department_id": "dep_008",
+    "confidentiality": "confidential",
+    "role_ids": [],
+    "department_ids": [
+      "dep_007",
+      "dep_008"
+    ],
+    "employee_ids": [],
+    "source_fact_ids": [
+      "fact_008",
+      "fact_012"
+    ],
+    "client_id": "cli_001",
+    "days_after_policy": 7,
+    "context": "The outgoing delivery lead assembled a read-only inventory for the scheduling project. It lists a requirements summary, a support runbook, and a workspace holding working copies. The handover sheet identifies the incoming owner by role.",
+    "decision": "The simulated owner approved the handover of operational responsibility. The team logged a retention review separately and left the working copies in place while the underlying requirements were being confirmed.",
+    "follow_up": "A contractual retention duration and disposal authorization are absent. The handover approval covers responsibility for the listed materials. The record leaves the disposal decision open.",
+    "evidence": "The checklist records separate acceptance fields for the runbook, requirements summary, and working-copy inventory. The owner acknowledged all three fields, while the retention review remained a separate open entry."
+  },
+  {
+    "document_id": "doc_010",
+    "title": "Cobalt Meadow Closure Checklist",
+    "owner_department_id": "dep_008",
+    "confidentiality": "confidential",
+    "role_ids": [],
+    "department_ids": [
+      "dep_008"
+    ],
+    "employee_ids": [],
+    "source_fact_ids": [
+      "fact_008",
+      "fact_012"
+    ],
+    "client_id": "cli_003",
+    "days_after_policy": 5,
+    "context": "The closeout checklist groups project materials into deliverables, working notes, and sample extracts. The owner confirmed receipt of the deliverables. The sample extracts still appear in the inventory for disposition review.",
+    "decision": "The closeout owner marked the handover complete and left the disposition item in progress. A report exported from the checklist must preserve the distinction between those states.",
+    "follow_up": "The file trail gives no approved deletion date or completed disposal record. The project team still needs the source that defines retention for the extracts.",
+    "evidence": "The delivery inventory records the status of the two finished deliverables separately from the extracts. The extracts appear only as inventory entries, with no contents included in this corpus."
+  },
+  {
+    "document_id": "doc_011",
+    "title": "Haven Loom Project Purpose Review",
+    "owner_department_id": "dep_007",
+    "confidentiality": "confidential",
+    "role_ids": [],
+    "department_ids": [
+      "dep_007",
+      "dep_008"
+    ],
+    "employee_ids": [],
+    "source_fact_ids": [
+      "fact_008"
+    ],
+    "client_id": "cli_008",
+    "days_after_policy": 12,
+    "context": "A delivery team proposed reusing a client integration example in a sales demonstration. The original work was integration troubleshooting and the new audience would be prospective clients.",
+    "decision": "The owner paused the proposal because the available project evidence covered troubleshooting. The proposal was logged for review and the demo owner prepared a separate original example.",
+    "follow_up": "A contract extract or explicit approval for the proposed reuse is missing. No client materials were included in the alternate example described in this record.",
+    "evidence": "The request lists the original troubleshooting audience as the assigned delivery team. The proposed demo would reach a sales audience outside that team and had no entry in the purpose record reviewed for this case."
+  },
+  {
+    "document_id": "doc_012",
+    "title": "Quarterly Access Review: Build Workspace",
+    "owner_department_id": "dep_003",
+    "confidentiality": "confidential",
+    "role_ids": [],
+    "department_ids": [
+      "dep_003"
+    ],
+    "employee_ids": [],
+    "source_fact_ids": [
+      "fact_003",
+      "fact_009"
+    ],
+    "client_id": null,
+    "days_after_policy": 11,
+    "context": "The simulated owner reviewed 24 access entries for a shared build workspace. The reconciliation found 22 entries with current work assignments and two entries without a recorded assignment.",
+    "decision": "The owner kept the 22 entries and marked the two unmatched entries for removal. The review notes distinguish proposed removal from verified removal. No tool output confirming the change is attached.",
+    "follow_up": "The remaining evidence is a post-change access list and an owner sign-off on the two removals. The record covers the build workspace alone.",
+    "evidence": "The reconciliation sheet grouped the entries by active assignment and unmatched membership. The review record shows a proposed action against each unmatched entry, along with the later verification step still required."
+  },
+  {
+    "document_id": "doc_013",
+    "title": "Offboarding Access Removal Follow-up",
+    "owner_department_id": "dep_003",
+    "confidentiality": "restricted",
+    "role_ids": [],
+    "department_ids": [
+      "dep_003"
+    ],
+    "employee_ids": [],
+    "source_fact_ids": [
+      "fact_003"
+    ],
+    "client_id": null,
+    "days_after_policy": 4,
+    "context": "A service owner opened a simulated follow-up for an offboarding event. The ticket scopes the work to a project workspace, a documentation portal, and a legacy reporting application. Personal details were omitted from the fixture.",
+    "decision": "The owner recorded removal from the first two systems. The reporting application was marked unverified because the team had no current membership export for it.",
+    "follow_up": "The reporting application remains open until its system owner verifies removal. A completion statement for all three systems would exceed the evidence in the ticket.",
+    "evidence": "The workspace and documentation portal entries each contain a removal confirmation in the fixture. The legacy application entry contains only the original action request and a note that its owner must provide verification."
+  },
+  {
+    "document_id": "doc_014",
+    "title": "Quarterly Access Review: Client Portal",
+    "owner_department_id": "dep_003",
+    "confidentiality": "confidential",
+    "role_ids": [],
+    "department_ids": [
+      "dep_003",
+      "dep_007"
+    ],
+    "employee_ids": [],
+    "source_fact_ids": [
+      "fact_003",
+      "fact_008"
+    ],
+    "client_id": "cli_002",
+    "days_after_policy": 14,
+    "context": "The owner reconciled eight named positions in a client portal against the project roster. Seven matched the current assignment list. An eighth had a recent project transfer noted in the review sheet.",
+    "decision": "The eighth entry was removed in the simulated case. The reviewer recorded the before-and-after totals for the client portal and assigned ownership of the next review to the system owner.",
+    "follow_up": "The record gives no visibility into other systems available to the transferred employee. Its seven remaining positions belong to this portal review only.",
+    "evidence": "The review reconciled positions for this quarter against the client project roster. The transferred position was the only discrepancy. The owner recorded an updated count of seven after the simulated change."
+  },
+  {
+    "document_id": "doc_015",
+    "title": "Incident Intake: External AI Upload",
+    "owner_department_id": "dep_004",
+    "confidentiality": "restricted",
+    "role_ids": [
+      "role_compliance"
+    ],
+    "department_ids": [
+      "dep_004"
+    ],
+    "employee_ids": [],
+    "source_fact_ids": [
+      "fact_001",
+      "fact_004",
+      "fact_008"
+    ],
+    "client_id": "cli_009",
+    "days_after_policy": 2,
+    "context": "An employee reported that a paragraph from a client project note may have been sent to an external AI assistant. The initial intake could identify the project and suspected event, but the actual submitted text was unavailable.",
+    "decision": "Security acknowledged the report in the simulated internal incident channel and recorded the disclosure as suspected. The report avoids copying client content or treating uncertainty as confirmation.",
+    "follow_up": "Submitted content, service-side handling, and the investigation outcome remain unknown. There is no conclusion about notification, deletion, or whether the service stored the paragraph.",
+    "evidence": "The intake identifies a project note as the potential source. It includes the reporter's recollection and a Security acknowledgement. A copy of the submitted prompt or service-side record was absent from the intake."
+  },
+  {
+    "document_id": "doc_016",
+    "title": "Incident Intake: Shared Workspace Link",
+    "owner_department_id": "dep_004",
+    "confidentiality": "restricted",
+    "role_ids": [
+      "role_compliance"
+    ],
+    "department_ids": [
+      "dep_004"
+    ],
+    "employee_ids": [],
+    "source_fact_ids": [
+      "fact_002",
+      "fact_004"
+    ],
+    "client_id": "cli_004",
+    "days_after_policy": 9,
+    "context": "A project member reported a shared link whose audience appeared broader than expected. The link pointed to a delivery workspace and the reporter identified the approximate time they noticed the issue.",
+    "decision": "The workspace owner narrowed the link permissions in the scenario and shared the change record with Security. The incident remains open because changing access does not establish who opened the link earlier.",
+    "follow_up": "Historical access logs and an owner assessment of the shared material remain outstanding. The current settings are evidence of the change only.",
+    "evidence": "The workspace owner supplied the updated audience settings after the change. Those settings describe access after the event. The report had no access log covering the earlier period under investigation."
+  },
+  {
+    "document_id": "doc_017",
+    "title": "Classification Review: Client Export",
+    "owner_department_id": "dep_004",
+    "confidentiality": "confidential",
+    "role_ids": [
+      "role_compliance"
+    ],
+    "department_ids": [
+      "dep_004",
+      "dep_007"
+    ],
+    "employee_ids": [],
+    "source_fact_ids": [
+      "fact_002",
+      "fact_008"
+    ],
+    "client_id": "cli_010",
+    "days_after_policy": 6,
+    "context": "An export was proposed for an internal demonstration of reporting workflows. The workspace label was internal, while the export itself lacked its own recorded classification. The review concerned the export and its intended audience.",
+    "decision": "The information owner assigned the export confidential in this simulated review. The team paused use in the demonstration while the project purpose and audience were being checked.",
+    "follow_up": "The disposition applies to the reviewed export. Other exports, access grants, and any permission to share the file externally require their own evidence.",
+    "evidence": "The export and its parent workspace were listed separately in the request. The owner recorded the export decision in the review entry, leaving the existing workspace label unchanged for the materials it already covered."
+  },
+  {
+    "document_id": "doc_018",
+    "title": "Classification Review: Public Recruiting Copy",
+    "owner_department_id": "dep_005",
+    "confidentiality": "internal",
+    "role_ids": [],
+    "department_ids": [],
+    "employee_ids": [],
+    "source_fact_ids": [
+      "fact_002"
+    ],
+    "client_id": null,
+    "days_after_policy": 13,
+    "context": "Human Resources assembled draft recruiting copy from a general description of the fictional company's work. A separate reviewer asked whether notes containing interview feedback should inherit the same classification.",
+    "decision": "The owner classified the approved copy public in the scenario. The interview feedback remained a separate artifact. The review gives no classification or access decision for that feedback.",
+    "follow_up": "The recorded decision applies to the reviewed copy. Publication timing and release through specific channels are outside the record.",
+    "evidence": "The review separated the approved announcement copy from its drafting materials. The version considered for publication consisted of the company description and role overview. Interview notes did not appear in that version."
+  },
+  {
+    "document_id": "doc_019",
+    "title": "Leave Scheduling Decision",
+    "owner_department_id": "dep_005",
+    "confidentiality": "restricted",
+    "role_ids": [],
+    "department_ids": [
+      "dep_005"
+    ],
+    "employee_ids": [
+      "emp_007"
+    ],
+    "source_fact_ids": [
+      "fact_006"
+    ],
+    "client_id": null,
+    "days_after_policy": 8,
+    "context": "A fictional employee requested five days away during a delivery milestone. The request noted the annual full-time entitlement, while the individual's balance was maintained outside the material attached to the case.",
+    "decision": "The manager agreed to the requested dates in the scenario, subject to confirming the available balance through the personnel record. The case distinguishes scheduling agreement from balance verification.",
+    "follow_up": "Remaining balance, accrual, and the final personnel record are unavailable here. Audience is limited to HR and the named employee identifier in the metadata.",
+    "evidence": "The request and manager response identify the same five requested days. The manager noted that another team member could cover the milestone. The personnel balance field remained awaiting verification when the scenario ended."
+  },
+  {
+    "document_id": "doc_020",
+    "title": "Remote Work Request: Location Review",
+    "owner_department_id": "dep_005",
+    "confidentiality": "restricted",
+    "role_ids": [],
+    "department_ids": [
+      "dep_005"
+    ],
+    "employee_ids": [
+      "emp_008"
+    ],
+    "source_fact_ids": [
+      "fact_005"
+    ],
+    "client_id": null,
+    "days_after_policy": 7,
+    "context": "An employee asked to work remotely while temporarily in a location whose relationship to their employment country was unclear. The manager received a proposed arrangement, but the company snapshot provides no individual employment-country field.",
+    "decision": "The manager deferred a decision pending verification of the employment country and proposed work location. The request remained open in the scenario.",
+    "follow_up": "The headquarters location cannot resolve the missing employee-specific fact. This ticket provides no approval for the proposed arrangement or precedent for another employee.",
+    "evidence": "The request included a proposed work period and the employee's description of the destination. It supplied no employment-country confirmation. The manager recorded that gap alongside the pending status for the request."
+  },
+  {
+    "document_id": "doc_021",
+    "title": "Purchase Request: USD 650 Monitor",
+    "owner_department_id": "dep_006",
+    "confidentiality": "confidential",
+    "role_ids": [],
+    "department_ids": [
+      "dep_006"
+    ],
+    "employee_ids": [
+      "emp_009"
+    ],
+    "source_fact_ids": [
+      "fact_007"
+    ],
+    "client_id": null,
+    "days_after_policy": 15,
+    "context": "An employee requested a monitor priced at USD 650 for a project workstation. The quote gave a single purchase amount and the request was submitted before ordering.",
+    "decision": "The manager recorded written approval for the quoted monitor in the simulated case. The request status was authorized to proceed with that purchase. No purchase confirmation or reimbursement decision was attached.",
+    "follow_up": "A later price change or substitute item is outside the recorded approval. The request is evidence of approval for the quote as submitted.",
+    "evidence": "The request identifies a single monitor and a single supplier quote. The manager decision is recorded against that quote, with the order still pending in the case timeline. The record contains no invoice."
+  },
+  {
+    "document_id": "doc_022",
+    "title": "Expense Desk Review: USD 500 Quote",
+    "owner_department_id": "dep_006",
+    "confidentiality": "confidential",
+    "role_ids": [],
+    "department_ids": [
+      "dep_006"
+    ],
+    "employee_ids": [],
+    "source_fact_ids": [
+      "fact_007"
+    ],
+    "client_id": null,
+    "days_after_policy": 18,
+    "context": "A buyer asked Finance whether a quote of exactly USD 500 triggered the written manager approval rule. The submission contained a quote and no evidence of a completed purchase.",
+    "decision": "Finance recorded that the amount does not exceed the threshold in the canonical fact. The review left reimbursement and other purchasing checks unresolved.",
+    "follow_up": "The exact threshold interpretation applies to the quoted amount. The case gives no eligibility decision for the item and no evidence of a payment.",
+    "evidence": "Finance evaluated the stated USD 500 quote as submitted. The ticket contained no additional items, tax treatment, or transaction details. Those details would need separate evidence before calculating a different total."
+  },
+  {
+    "document_id": "doc_023",
+    "title": "Production Change Review: Reporting Export",
+    "owner_department_id": "dep_002",
+    "confidentiality": "internal",
+    "role_ids": [],
+    "department_ids": [],
+    "employee_ids": [],
+    "source_fact_ids": [
+      "fact_009"
+    ],
+    "client_id": null,
+    "days_after_policy": 9,
+    "context": "The change added an optional column to a reporting export. The review packet contained expected output for a representative report, an explanation of how existing consumers would see the change, and a rollback note.",
+    "decision": "A second engineer approved the reviewed revision after confirming the optional field's default preserved the existing output. The author recorded that approval before merging the revision in the fictional case.",
+    "follow_up": "The review record covers the identified revision and its merge. Deployment and production behavior require separate evidence.",
+    "evidence": "The test examples showed the default export with the existing columns and a second output with the new option enabled. The reviewer linked their approval to the revision containing both examples."
+  },
+  {
+    "document_id": "doc_024",
+    "title": "Production Change Review: Pending Reviewer",
+    "owner_department_id": "dep_002",
+    "confidentiality": "internal",
+    "role_ids": [],
+    "department_ids": [],
+    "employee_ids": [],
+    "source_fact_ids": [
+      "fact_009"
+    ],
+    "client_id": null,
+    "days_after_policy": 1,
+    "context": "The author submitted a change to production error messages, with tests covering the updated wording. The review queue showed only the author's submission and had no decision from another engineer.",
+    "decision": "The author kept the change pending because the canonical rule requires a second engineer to review production changes before merging. Passing tests were recorded as supporting evidence for the eventual review.",
+    "follow_up": "This record contains no approval or merge. A later review would have to identify the revision and reviewer before the request could be marked complete.",
+    "evidence": "The packet included example error messages and a summary of the automated tests. The approval section remained empty. The author recorded the review request against the revision so a later decision could be traced."
+  },
+  {
+    "document_id": "doc_025",
+    "title": "Production Backup Daily Run Summary",
+    "owner_department_id": "dep_003",
+    "confidentiality": "confidential",
+    "role_ids": [],
+    "department_ids": [
+      "dep_003"
+    ],
+    "employee_ids": [],
+    "source_fact_ids": [
+      "fact_010"
+    ],
+    "client_id": null,
+    "days_after_policy": 2,
+    "context": "The simulated operations check covered three production backup jobs for one scheduled day. Two jobs reported completion and one reported an incomplete transfer during the initial window.",
+    "decision": "The operator recorded the transfer as incomplete and scheduled a retry in the fictional scenario. The two completed jobs were logged separately so an aggregate status would not hide the failure.",
+    "follow_up": "No retry outcome or restore result is included. This daily summary cannot establish that all production backups succeeded or that a restore was tested.",
+    "evidence": "The daily summary marks each job separately. The incomplete transfer appears in the third job's entry with a retry action. The two completed entries refer to backup completion for the scheduled run only."
+  },
+  {
+    "document_id": "doc_026",
+    "title": "Quarterly Restore Exercise Notes",
+    "owner_department_id": "dep_003",
+    "confidentiality": "confidential",
+    "role_ids": [],
+    "department_ids": [
+      "dep_003"
+    ],
+    "employee_ids": [],
+    "source_fact_ids": [
+      "fact_010"
+    ],
+    "client_id": null,
+    "days_after_policy": 17,
+    "context": "An infrastructure team restored a representative reporting dataset into an isolated exercise environment. The checklist covered availability of the backup, ability to read the restored data, and comparison of a small set of expected totals.",
+    "decision": "The team recorded successful restoration for the sample and opened a follow-up on an incomplete validation checklist. Scope was limited to one dataset and one exercise environment.",
+    "follow_up": "Recovery outcomes for other datasets and production recovery time are outside this case. The follow-up remains open until the missing validation step is documented.",
+    "evidence": "The exercise used a specific backup of the reporting dataset. The exercise notes record that the restored sample could be opened and that the expected totals matched. A separate checklist item remained incomplete."
+  },
+  {
+    "document_id": "doc_027",
+    "title": "Annual Policy Review Decision Log",
+    "owner_department_id": "dep_004",
+    "confidentiality": "internal",
+    "role_ids": [],
+    "department_ids": [],
+    "employee_ids": [],
+    "source_fact_ids": [
+      "fact_011"
+    ],
+    "client_id": null,
+    "days_after_policy": 16,
+    "context": "The owner reviewed the company policy inventory in the fictional annual review. The log distinguishes which rules were checked from changes that would need their own effective date.",
+    "decision": "The owner noted the need to preserve the archived AI usage edition and ensure the current edition remains the default reference. This log records review activity and leaves the policy text in its own source document.",
+    "follow_up": "Use version metadata for effective-date questions. The log includes no publication approval for a new policy, and it leaves changes to other policies outside the review decision described here.",
+    "evidence": "The inventory linked the archived and current editions through the same policy identifier. The owner reviewed the dates on both editions so a later audit could determine which rule applied during its review period."
+  },
+  {
+    "document_id": "doc_028",
+    "title": "Iris Beacon Data Retention Inquiry",
+    "owner_department_id": "dep_008",
+    "confidentiality": "confidential",
+    "role_ids": [],
+    "department_ids": [
+      "dep_007",
+      "dep_008"
+    ],
+    "employee_ids": [],
+    "source_fact_ids": [
+      "fact_008",
+      "fact_012"
+    ],
+    "client_id": "cli_009",
+    "days_after_policy": 4,
+    "context": "A team preparing project closure asked whether a working extract should be removed on the handover date. The inventory described the material as client data and identified its workspace, without attaching a retention clause.",
+    "decision": "The project owner logged the retention review as open and asked for the applicable project terms before deciding disposition. The team recorded the question separately from acceptance of the handover.",
+    "follow_up": "The applicable retention period and disposal authorization have not been supplied. There is no basis in this case for a universal day count or a completed deletion statement.",
+    "evidence": "The closeout inventory includes a working extract and the project handover summary. The approval for the handover is recorded against the summary. The extract's disposition field remains pending."
+  },
+  {
+    "document_id": "doc_029",
+    "title": "Iris Beacon AI Review: Scoped Approval",
+    "owner_department_id": "dep_004",
+    "confidentiality": "restricted",
+    "role_ids": [
+      "role_compliance"
+    ],
+    "department_ids": [
+      "dep_004"
+    ],
+    "employee_ids": [],
+    "source_fact_ids": [
+      "fact_001",
+      "fact_008"
+    ],
+    "client_id": "cli_009",
+    "days_after_policy": 5,
+    "context": "The request concerned a single named external AI service and a narrowly described client project input. The simulated review recorded both written Security approval and written client approval for that combination.",
+    "decision": "The review marked the defined request approved after checking the stated project purpose and the available terms in the scenario. The decision scope was the selected service, input, and project task. The source inputs are omitted from this fixture.",
+    "follow_up": "A second dataset, repeat use for a different task, or a different service would require new supporting evidence. Do not treat the case as a general vendor approval for other projects.",
+    "evidence": "The two decisions were recorded against the same proposed service and project task in the fixture. Their scope did not include further uploads under other projects. The review marks the approved request complete."
+  },
+  {
+    "document_id": "doc_030",
+    "title": "Evidence Reconciliation: Aster Vale AI Request",
+    "owner_department_id": "dep_004",
+    "confidentiality": "restricted",
+    "role_ids": [
+      "role_compliance"
+    ],
+    "department_ids": [
+      "dep_004"
+    ],
+    "employee_ids": [],
+    "source_fact_ids": [
+      "fact_001",
+      "fact_008"
+    ],
+    "client_id": "cli_001",
+    "days_after_policy": 1,
+    "context": "A later reconciliation compared the Aster Vale review ticket with a team note that described the planned upload as green-lit. The reviewer could trace that phrase to a manager's support for exploring the proposal.",
+    "decision": "The reconciliation retained the hold documented in the original review. No written approval from Security or the client appeared in the reviewed material. The team note was treated as evidence of intent to explore the option.",
+    "follow_up": "The discrepancy remains useful for evaluating source selection. A downstream answer should prioritize the scoped decision and cite it alongside missing approval evidence when the question concerns current authorization.",
+    "evidence": "The source comparison points to the original Aster Vale review and a later team note. The later note offers no new approval record and does not change the open status of either written approval."
+  }
+]
