@@ -6,6 +6,7 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, StringConstraints
 
+from pipelines.api.identity import MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH, USERNAME_PATTERN
 from pipelines.retrieval.search import SourceType
 
 
@@ -34,6 +35,21 @@ class SearchRequest(InputModel):
 
 class SourceQuery(InputModel):
     as_of: CalendarDate = None
+
+
+class LoginRequest(InputModel):
+    username: Annotated[str, StringConstraints(strict=True, pattern=USERNAME_PATTERN)]
+    password: Annotated[str, StringConstraints(strict=True, min_length=MIN_PASSWORD_LENGTH,
+                                               max_length=MAX_PASSWORD_LENGTH),
+                        Field(json_schema_extra={"format": "password", "writeOnly": True})]
+
+
+class EmployeeResponse(BaseModel):
+    employee_id: str
+
+
+class LoginResponse(EmployeeResponse):
+    expires_at: int
 
 
 class Locator(BaseModel):
@@ -66,7 +82,9 @@ class Evidence(BaseModel):
 class ResultContext(BaseModel):
     as_of_date: date
     retrieval_strategy: Literal["exact_section", "ranked"] | None = None
+    query_rewrite_applied: bool | None = None
     unmatched_section_references: list[str] | None = None
+    direct_answer: bool | None = None
     answer: str
 
 

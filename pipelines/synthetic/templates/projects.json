@@ -1,0 +1,17 @@
+[
+  {"project_id": "prj_001", "client_id": "cli_001", "name": "Clinic Scheduling Dashboard", "status": "In progress", "summary": "Build a dashboard for clinic capacity and appointment trends using synthetic records."},
+  {"project_id": "prj_002", "client_id": "cli_001", "name": "Patient Portal Accessibility Review", "status": "Open for staffing", "summary": "Audit appointment booking and messaging flows for accessibility issues."},
+  {"project_id": "prj_003", "client_id": "cli_002", "name": "Regional Reporting Automation", "status": "In progress", "summary": "Replace manual consolidation of regional reports with a repeatable workflow."},
+  {"project_id": "prj_004", "client_id": "cli_003", "name": "Inventory Forecast Pilot", "status": "Open for staffing", "summary": "Prototype demand forecasts and stockout alerts for a sample of stores."},
+  {"project_id": "prj_005", "client_id": "cli_003", "name": "Store Returns Workflow", "status": "Completed", "summary": "Standardize the steps and handoff records for returned merchandise."},
+  {"project_id": "prj_006", "client_id": "cli_004", "name": "Delivery Exception Tracker", "status": "In progress", "summary": "Track delayed shipments and route exceptions to the right operations queue."},
+  {"project_id": "prj_007", "client_id": "cli_005", "name": "Build Pipeline Modernization", "status": "Open for staffing", "summary": "Review and streamline build, test, and release jobs for a sample application."},
+  {"project_id": "prj_008", "client_id": "cli_005", "name": "Developer Onboarding Portal", "status": "Planned", "summary": "Create a single entry point for setup guides, repositories, and team contacts."},
+  {"project_id": "prj_009", "client_id": "cli_006", "name": "Site Maintenance Dashboard", "status": "In progress", "summary": "Consolidate maintenance schedules and highlight overdue inspections."},
+  {"project_id": "prj_010", "client_id": "cli_007", "name": "Course Catalog Search", "status": "Completed", "summary": "Improve course discovery with subject and delivery-format filters."},
+  {"project_id": "prj_011", "client_id": "cli_007", "name": "Enrollment Journey Review", "status": "Planned", "summary": "Map enrollment handoffs and prototype clearer progress notifications."},
+  {"project_id": "prj_012", "client_id": "cli_008", "name": "Production Quality Alerts", "status": "Open for staffing", "summary": "Prototype alerts for quality readings that fall outside expected ranges."},
+  {"project_id": "prj_013", "client_id": "cli_009", "name": "Clinic Referral Workflow", "status": "In progress", "summary": "Map referral handoffs and build a tracker using synthetic examples."},
+  {"project_id": "prj_014", "client_id": "cli_009", "name": "Service Capacity Reporting", "status": "Planned", "summary": "Define a weekly report for service utilization and appointment availability."},
+  {"project_id": "prj_015", "client_id": "cli_010", "name": "Claims Reporting Refresh", "status": "Completed", "summary": "Simplify recurring claims reports and document the metrics clearly."}
+]

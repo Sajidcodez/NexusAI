@@ -15,7 +15,8 @@ from pipelines.artifacts import write_atomically
 from pipelines.retrieval.minilm import MODEL_DIRECTORY
 from pipelines.retrieval.search import LOCATORS, SEARCH_MODES, SilverSearch
 from pipelines.retrieval.rerank import RERANKER_DIRECTORY, PassageReranker
-from pipelines.retrieval.semantic import VECTOR_CACHE, SemanticRanker
+from pipelines.retrieval.rewrite import VERSION as REWRITE_VERSION
+from pipelines.retrieval.semantic import REWRITE_WEIGHT, VECTOR_CACHE, SemanticRanker
 from pipelines.synthetic.company import serialize
 
 
@@ -204,6 +205,7 @@ def _evaluate_case(search: SilverSearch, case: dict, manifest: list[dict], k: in
         "expected_status": case["expected_status"],
         "actual_status": response["status"],
         "retrieval_strategy": response.get("retrieval_strategy"),
+        "query_rewrite_applied": response.get("query_rewrite_applied", False),
         "passed": not failures,
         "failures": failures,
         "expected_evidence_groups": [group["id"] for group in groups],
@@ -242,31 +244,37 @@ def _summarize(results: list[dict]) -> dict:
         "median_search_latency_ms": round(median(latencies), 3),
         "p95_search_latency_ms": latencies[math.ceil(0.95 * len(latencies)) - 1],
         "external_api_cost_usd": 0,
+        "rewrites_applied": sum(case.get("query_rewrite_applied", False) for case in results),
     }
 
 
 def run_benchmark(dataset: Path, company_path: Path, silver: Path, *, k: int = 3,
                   semantic: SemanticRanker | None = None, reranker: PassageReranker | None = None,
-                  exact_sections: bool = True) -> dict:
+                  exact_sections: bool = True, rewrite_queries: bool = False) -> dict:
     if not 1 <= k <= 10:
         raise ValueError("Choose k between one and ten")
     spec, benchmark_digest = load_cases(dataset)
     company = json.loads(company_path.read_bytes())
     manifest_bytes = (silver / "manifest.json").read_bytes()
     manifest = json.loads(manifest_bytes)["records"]
-    search = SilverSearch(silver, company, semantic=semantic, reranker=reranker, exact_sections=exact_sections)
+    search = SilverSearch(silver, company, semantic=semantic, reranker=reranker, exact_sections=exact_sections,
+                          rewrite_queries=rewrite_queries)
     _validate_cases(spec, manifest, company)
     annotation_count = audit_annotations(spec, manifest, silver)
     cases = [_evaluate_case(search, case, manifest, k) for case in spec["cases"]]
     configuration = "sqlite_fts5_minilm_hybrid" if semantic else "sqlite_fts5_keyword"
     if reranker:
         configuration += "_reranked"
+    if rewrite_queries:
+        configuration += "_rewritten"
     return {
         "schema_version": "1.0.0",
         "benchmark_version": spec["benchmark_version"],
         "configuration": configuration,
         "semantic_configuration": semantic.configuration if semantic else None,
         "reranking_configuration": reranker.configuration if reranker else None,
+        "rewrite_configuration": {"version": REWRITE_VERSION, "fusion_weight": REWRITE_WEIGHT}
+        if rewrite_queries else None,
         "exact_sections": exact_sections,
         "run_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "k": k,
@@ -297,9 +305,9 @@ def main() -> None:
     output = args.output or Path(f"data/evals/{args.mode}-baseline.json")
     try:
         semantic = SemanticRanker(args.model_dir, args.vector_cache) if args.mode != "keyword" else None
-        reranker = PassageReranker(args.reranker_dir) if args.mode == "reranked" else None
+        reranker = PassageReranker(args.reranker_dir) if args.mode in ("reranked", "rewritten") else None
         report = run_benchmark(args.cases, args.company, args.silver, k=args.k, semantic=semantic, reranker=reranker,
-                               exact_sections=not args.no_exact_sections)
+                               exact_sections=not args.no_exact_sections, rewrite_queries=args.mode == "rewritten")
         write_atomically(output, (json.dumps(report, ensure_ascii=False, indent=2) + "\n").encode("utf-8"))
     except (ValueError, OSError, KeyError, sqlite3.Error) as error:
         parser.exit(1, f"Error: {error}\n")

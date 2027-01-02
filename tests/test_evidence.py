@@ -16,6 +16,15 @@ class EvidenceRequirementTests(unittest.TestCase):
         policy = requirement_for("What is the annual paid leave allowance?", self.company, None)
         self.assertTrue(policy.allows_section({}))
 
+    def test_personal_schedule_requires_individual_schedule_evidence(self):
+        for question in ("What are my off days?", "When am I off next?", "Which days do I have off?"):
+            with self.subTest(question=question):
+                requirement = requirement_for(question, self.company, None)
+                self.assertFalse(requirement.allows_section({"text": "Full-time employees get 20 days."}))
+                self.assertTrue(requirement.allows_section({"evidence_fields": ["individual_time_off_schedule"]}))
+        policy = requirement_for("How many paid leave days do full-time employees get?", self.company, None)
+        self.assertTrue(policy.allows_section({}))
+
     def test_vendor_inventory_and_approval_requirements_are_distinct(self):
         inventory = requirement_for("Which external AI vendors are approved?", self.company, "internal_policy")
         self.assertFalse(inventory.allows_section({"text": "Written approval is required."}))

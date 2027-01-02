@@ -7,19 +7,24 @@ import math
 import re
 import sqlite3
 from contextlib import closing
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
 from typing import Literal, get_args
 from urllib.parse import quote, urldefrag
 
+from pipelines.answers.ollama_provider import DEFAULT_OLLAMA_PORT
+from pipelines.answers.providers import ANSWER_PROVIDERS, create_answer_model
+from pipelines.retrieval.directory import DirectoryQuery, directory_queries
 from pipelines.retrieval.evidence import EvidenceRequirement, requirement_for
 from pipelines.retrieval.minilm import MODEL_DIRECTORY
 from pipelines.retrieval.rerank import RERANKER_DIRECTORY, PassageReranker
+from pipelines.retrieval.rewrite import rewrite_query
 from pipelines.retrieval.sections import matching_sections, section_query
 from pipelines.retrieval.semantic import VECTOR_CACHE, SemanticRanker, fuse
 from pipelines.synthetic.company import serialize, validate_company
-from pipelines.synthetic.documents import can_read
+from pipelines.synthetic.documents import COMPANY_DIRECTORY_ID, EMPLOYEE_DIRECTORY_ID, PROJECT_DIRECTORY_ID, can_read
 
 WORDS = re.compile(r"[^\W_]+", re.UNICODE)
 STOP_WORDS = set("""
@@ -31,7 +36,7 @@ LOCATORS = ("page", "section_reference", "anchor", "start_line")
 SourceType = Literal["internal_reference", "internal_policy", "internal_record",
                      "regulation", "guidance", "vendor_documentation"]
 SOURCE_TYPES = get_args(SourceType)
-SEARCH_MODES = ("keyword", "hybrid", "reranked")
+SEARCH_MODES = ("keyword", "hybrid", "reranked", "rewritten")
 FULL_HASH = re.compile(r"[a-f0-9]{64}")
 DOCUMENT_ID = re.compile(r"[a-z0-9_-]+")
 
@@ -113,14 +118,17 @@ def _citation(record: dict, locator: dict) -> dict:
 class SilverSearch:
     def __init__(self, silver: Path, company: dict, *, semantic: SemanticRanker | None = None,
                  reranker: PassageReranker | None = None, exact_sections: bool = True,
-                 evidence_checks: bool = False):
+                 evidence_checks: bool = False, rewrite_queries: bool = False,
+                 project_planner: Callable[[str], dict | None] | None = None):
         validate_company(company)
         self.silver = silver
         self.company = company
         self.semantic = semantic
         self.reranker = reranker
         self.exact_sections = exact_sections
-        self.evidence_checks = evidence_checks or semantic is not None
+        self.evidence_checks = evidence_checks or semantic is not None or rewrite_queries
+        self.rewrite_queries = rewrite_queries
+        self.project_planner = project_planner
         self._company_hash = hashlib.sha256(serialize(company).encode("utf-8")).hexdigest()
         manifest = json.loads((silver / "manifest.json").read_bytes())
         if manifest.get("schema_version") != "1.0.0":
@@ -176,13 +184,53 @@ class SilverSearch:
             raise ValueError("Use a query of at most 1,500 characters and a limit between 1 and 10")
         if source_type is not None and source_type not in SOURCE_TYPES:
             raise ValueError("Unknown source type")
+        planner = self.project_planner if source_type in (None, "internal_reference") else None
+        if queries := directory_queries(question, self.company, planner):
+            return self._directory_result(context, queries, source_type, limit)
         terms = _terms(question)
         if not terms or len(terms) > 24:
             return _response(context, [])
         evidence, metadata = self._search_index(
             context, terms, source_type, limit, question, evidence_checks or self.evidence_checks
         )
-        return _response(context, evidence) | metadata
+        result = _response(context, evidence) | metadata
+        if not evidence and (message := metadata.get("missing_message")):
+            result["answer"] = message
+        return result
+
+    def _directory_result(self, context: SearchContext, queries: list[DirectoryQuery],
+                          source_type: str | None, limit: int) -> dict:
+        sources = []
+        answers = []
+        for query in queries:
+            if source_type not in (None, "internal_reference"):
+                answers.append("Select All sources or Company references to search the directory.")
+                continue
+            if context.as_of < date.fromisoformat(self.company["as_of_date"]):
+                answers.append(f"The directory starts at the {self.company['as_of_date']} company snapshot.")
+                continue
+            if len(sources) == limit:
+                answers.append("The source limit was reached. Increase it or ask for the remaining directory separately.")
+                break
+            document_id, heading = query.source
+            for key, entry in self._entries.items():
+                if key[0] != document_id:
+                    continue
+                record = self._load(entry)
+                if not _eligible(record, self.company, context) or record["knowledge_type"] != "internal_reference":
+                    continue
+                section = next((part for part in record["sections"] if part.get("heading") == heading), None)
+                if section is None or (answer := query.render(section["text"])) is None:
+                    continue
+                locator = {field: section[field] for field in (*LOCATORS, "heading") if field in section}
+                sources.append({"excerpt": section["text"], "citation": _citation(record, locator)})
+                answers.append(answer)
+                break
+            else:
+                answers.append("No matching directory entry is available.")
+        result = _response(context, sources)
+        return dict(result, answer="\n\n".join(dict.fromkeys(answers)), direct_answer=True,
+                    retrieval_strategy="exact_section")
 
     def _search_index(self, context: SearchContext, terms: tuple[str, ...],
                       source_type: str | None, limit: int, question: str,
@@ -191,13 +239,17 @@ class SilverSearch:
         direct = section_query(question, source_type) if self.exact_sections else None
         explicit_section = direct is not None and bool(direct.references)
         requirement = EvidenceRequirement()
-        if evidence_checks and not explicit_section:
-            requirement = requirement_for(question, self.company, source_type)
+        if not explicit_section:
+            requested = requirement_for(question, self.company, source_type)
+            if evidence_checks or requested.is_directory or requested.missing_message:
+                requirement = requested
         documents = []
         rows = []
         for entry in self._entries.values():
             record = self._load(entry)
             if not _eligible(record, self.company, context):
+                continue
+            if record["document_id"] in (EMPLOYEE_DIRECTORY_ID, COMPANY_DIRECTORY_ID, PROJECT_DIRECTORY_ID):
                 continue
             if source_type and record["knowledge_type"] != source_type:
                 continue
@@ -210,8 +262,17 @@ class SilverSearch:
             for section_number, section in enumerate(record["sections"]):
                 if not _searchable_section(record, section) or not requirement.allows_section(section):
                     continue
+                if requirement.is_directory:
+                    rows.append((number, section_number, record["title"], section.get("heading", ""), section["text"]))
+                    continue
                 for excerpt in _passages(section["text"]):
                     rows.append((number, section_number, record["title"], section.get("heading", ""), excerpt))
+
+        if requirement.is_directory:
+            return _select(range(1, len(rows) + 1), rows, documents, limit, distinct_sections=True), {
+                "retrieval_strategy": "exact_section",
+                "missing_message": requirement.missing_message,
+            }
 
         if direct is not None:
             sections = matching_sections(direct, documents)
@@ -226,11 +287,21 @@ class SilverSearch:
                 }
 
         ranks = _keyword_rank(rows, terms)
-        if self.semantic is not None:
-            ranks = fuse(ranks, self.semantic.rank(question, documents, rows))
+        rewritten = rewrite_query(question, source_type) if self.rewrite_queries and rows else None
+        alternate_terms = _terms(rewritten) if rewritten is not None else ()
+        applied = bool(alternate_terms and alternate_terms != terms and len(alternate_terms) <= 24)
+        supplemental = _keyword_rank(rows, alternate_terms) if applied else []
+        if self.semantic is not None or applied:
+            semantic = self.semantic.rank(question, documents, rows) if self.semantic is not None else []
+            ranks = fuse(ranks, semantic, supplemental)
         if self.reranker is not None:
-            ranks = self.reranker.rank(question, ranks, rows)
-        return _select(ranks, rows, documents, limit), {"retrieval_strategy": "ranked"}
+            ranks = self.reranker.rank(rewritten if rewritten and supplemental else question, ranks, rows)
+        metadata = {"retrieval_strategy": "ranked"}
+        if requirement.missing_message:
+            metadata["missing_message"] = requirement.missing_message
+        if self.rewrite_queries:
+            metadata["query_rewrite_applied"] = applied
+        return _select(ranks, rows, documents, limit), metadata
 
 
 def _exact_rank(rows: list[tuple], terms: tuple[str, ...]) -> list[int]:
@@ -327,7 +398,9 @@ def main() -> None:
     parser.add_argument("--vector-cache", type=Path, default=VECTOR_CACHE)
     parser.add_argument("--reranker-dir", type=Path, default=RERANKER_DIRECTORY)
     parser.add_argument("--no-exact-sections", action="store_true", help="Compare search without direct section lookup")
-    parser.add_argument("--generate", action="store_true", help="Use OpenAI to synthesize an answer from retrieved excerpts")
+    parser.add_argument("--generate", action="store_true", help="Synthesize a cited answer using local Qwen3 by default")
+    parser.add_argument("--answer-provider", choices=ANSWER_PROVIDERS, default="ollama")
+    parser.add_argument("--ollama-port", type=int, default=DEFAULT_OLLAMA_PORT)
     parser.add_argument("--source", nargs=2, metavar=("DOCUMENT_ID", "VERSION_ID"),
                         help="Open a cited version under the same access and date rules")
     args = parser.parse_args()
@@ -338,9 +411,10 @@ def main() -> None:
     try:
         company = json.loads(args.company.read_bytes())
         semantic = SemanticRanker(args.model_dir, args.vector_cache) if args.mode != "keyword" and args.question else None
-        reranker = PassageReranker(args.reranker_dir) if args.mode == "reranked" and args.question else None
+        reranker = PassageReranker(args.reranker_dir) if args.mode in ("reranked", "rewritten") and args.question else None
         service = SilverSearch(args.silver, company, semantic=semantic, reranker=reranker,
-                               exact_sections=not args.no_exact_sections, evidence_checks=args.generate)
+                               exact_sections=not args.no_exact_sections, evidence_checks=args.generate,
+                               rewrite_queries=args.mode == "rewritten")
         if args.source:
             result = service.lookup_source(args.employee, *args.source, as_of=args.as_of)
             if result is None:
@@ -350,9 +424,9 @@ def main() -> None:
                                     source_type=args.source_type, limit=args.limit)
             if args.generate:
                 from pipelines.answers.grounded import synthesize
-                from pipelines.answers.openai_provider import OpenAIAnswerModel
 
-                result = synthesize(args.question, result, OpenAIAnswerModel())
+                provider = create_answer_model(args.answer_provider, ollama_port=args.ollama_port)
+                result = synthesize(args.question, result, provider)
     except (ValueError, OSError, KeyError, sqlite3.Error) as error:
         parser.exit(1, f"Error: {error}\n")
     print(json.dumps(result, ensure_ascii=False, indent=2))

@@ -9,7 +9,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from unittest.mock import Mock, patch
 
-if not importlib.util.find_spec("fastapi") or not importlib.util.find_spec("httpx"):
+if not all(importlib.util.find_spec(name) for name in ("fastapi", "httpx", "argon2")):
     raise unittest.SkipTest("Install the API and test extras to exercise the HTTP interface")
 
 from fastapi.testclient import TestClient
@@ -43,7 +43,7 @@ class NexusAITestFixture(unittest.TestCase):
         sources = []
         cls.versions = {}
         for metadata, body in generate_documents(cls.company):
-            if metadata["document_id"] not in {"doc_002", "doc_003", "doc_006", "doc_019"}:
+            if metadata["document_id"] not in {"doc_002", "doc_003", "doc_005", "doc_006", "doc_019", "doc_031", "doc_032", "doc_033"}:
                 continue
             edition = "historical" if metadata["status"] == "superseded" else "current"
             filename = metadata["version_id"] + ".md"
@@ -84,7 +84,7 @@ class NexusAITestFixture(unittest.TestCase):
         cls.reviewer = next(e["employee_id"] for e in cls.company["employees"] if "role_compliance" in e["role_ids"])
 
     def client(self, model=None, silver=None):
-        return TestClient(create_app(SilverSearch(silver or self.silver, self.company), model),
+        return TestClient(create_app(SilverSearch(silver or self.silver, self.company), model, fixture_identity=True),
                           base_url="http://127.0.0.1")
 
     def headers(self, employee=None):
@@ -95,6 +95,170 @@ class NexusAITestFixture(unittest.TestCase):
 
 
 class APIContractTests(NexusAITestFixture):
+    def test_directory_paraphrases_counts_and_named_entries_in_both_result_modes(self):
+        model = Mock()
+        client_names = [row["name"] for row in self.company["clients"]]
+        employee = self.company["employees"][6]
+        with self.client(model) as client:
+            for question, source_id, expected in (
+                ("Who are all the clients?", "doc_032", client_names),
+                ("Could you give me a list of our customers?", "doc_032", client_names),
+                ("ＷＨＯ are all our clients?!", "doc_032", client_names),
+                ("How many clients do we have?", "doc_032", ["10 Meridian clients"]),
+                ("How many people work at Meridian?", "doc_031", ["100 Meridian employees"]),
+                ("What are all of the clients this company has?", "doc_032", client_names),
+                ("Who works at Meridian?", "doc_031", [e["name"] for e in self.company["employees"]]),
+                (f"Who is {employee['name']}?", "doc_031", [employee["name"], employee["job_title"]]),
+                ("Tell me about Aster Vale Health", "doc_032", ["Aster Vale Health", "Healthcare"]),
+                ("How many clients are in Healthcare?", "doc_032", ["2 clients matching Healthcare"]),
+                ("Show me employees in Engineering", "doc_031", ["25 employees matching Engineering"]),
+                ("What departments do we have?", "doc_032", [d["name"] for d in self.company["departments"]]),
+                ("What can an admin see?", "doc_032", ["no automatic access to confidential documents"]),
+            ):
+                for endpoint in ("search", "answers"):
+                    with self.subTest(question=question, endpoint=endpoint):
+                        response = client.post(f"/v1/{endpoint}", json={"question": question}, headers=self.headers())
+                        self.assertEqual(response.status_code, 200)
+                        result = response.json()
+                        self.assertTrue(result["direct_answer"])
+                        self.assertEqual(result["sources"][0]["citation"]["document_id"], source_id)
+                        self.assertTrue(all(value in result["answer"] for value in expected), result["answer"])
+                        self.assertNotIn("@meridian.example", result["answer"])
+                        self.assertNotIn("Data categories", result["answer"])
+                        self.assertNotIn("fictional", result["answer"].lower())
+                        self.assertEqual(client.get(self.source_url(source_id), headers=self.headers()).status_code, 200)
+        model.generate.assert_not_called()
+
+    def test_project_semantic_fallback_reads_authorized_roster_and_preserves_source_scope(self):
+        planner = Mock(return_value={"scope": "not_open", "count": True, "client": ""})
+        model = Mock()
+        search = SilverSearch(self.silver, self.company, project_planner=planner)
+        app = create_app(search, model, fixture_identity=True)
+        with TestClient(app, base_url="http://127.0.0.1") as client:
+            question = "What's the headcount of projects that aren't taking new team members?"
+            response = client.post("/v1/search", json={"question": question}, headers=self.headers()).json()
+            self.assertEqual(response["answer"], "11 projects not open for staffing.")
+            planner.assert_called_once_with(question)
+            self.assertEqual(response["sources"][0]["citation"]["document_id"], "doc_033")
+            planner.reset_mock()
+            client.post("/v1/search", json={"question": question, "source_type": "internal_policy"}, headers=self.headers())
+            planner.assert_not_called()
+            planner.return_value = {"scope": "open", "count": False, "client": "Aster Vale Health"}
+            result = client.post("/v1/answers", json={"question": "Where could I pitch in among the projects?"},
+                                 headers=self.headers()).json()
+            self.assertNotIn("Patient Portal Accessibility Review", result["answer"])
+            planner.return_value = {"scope": "unsupported", "count": False, "client": ""}
+            result = client.post("/v1/search", json={"question": "What projects did our company join 10 years ago?"},
+                                 headers=self.headers()).json()
+            self.assertFalse(result.get("direct_answer"))
+
+    def test_combined_directory_answers_filters_dates_and_unknown_company_facts(self):
+        model = Mock()
+        with self.client(model) as client:
+            for endpoint in ("search", "answers"):
+                with self.subTest(endpoint=endpoint):
+                    query = {"question": "Who are all the clients and what projects are available?"}
+                    result = client.post(f"/v1/{endpoint}", json=query, headers=self.headers()).json()
+                    self.assertIn("Aster Vale Health", result["answer"])
+                    self.assertIn("4 Meridian projects open for staffing", result["answer"])
+                    self.assertEqual({source["citation"]["document_id"] for source in result["sources"]}, {"doc_032", "doc_033"})
+                    for filters, expected in (({"source_type": "internal_policy"}, "Company references"),
+                                              ({"as_of": "2026-12-27"}, "2026-12-28")):
+                        result = client.post(f"/v1/{endpoint}", json=query | filters, headers=self.headers()).json()
+                        self.assertEqual(result["status"], "insufficient_evidence")
+                        self.assertEqual(result["sources"], [])
+                        self.assertIn(expected, result["answer"])
+                    for question, expected in (("When am I on leave?", "individual time-off schedule"),
+                                               ("What is my remaining PTO?", "leave balance"),
+                                               ("How much does employee health insurance cost?", "insurance rates"),
+                                               ("Which external AI providers are approved?", "no approved AI vendor list")):
+                        result = client.post(f"/v1/{endpoint}", json={"question": question}, headers=self.headers()).json()
+                        self.assertEqual(result["sources"], [])
+                        self.assertIn(expected.lower(), result["answer"].lower())
+        model.generate.assert_not_called()
+
+    def test_project_directory_distinguishes_all_projects_staffing_and_client_scope(self):
+        from pipelines.synthetic.projects import load_projects
+
+        model = Mock()
+        projects = load_projects(self.company)
+        with self.client(model) as client:
+            cases = [
+                ("What are all of our projects?", "Project roster", projects),
+                ("What are all of the projects this company has?", "Project roster", projects),
+                ("Which projects can I join?", "Projects open to join", [p for p in projects if p["status"] == "Open for staffing"]),
+                ("Show active projects", "Active projects", [p for p in projects if p["status"] == "In progress"]),
+                ("Tell me about prj_004", "Project roster", [p for p in projects if p["project_id"] == "prj_004"]),
+                ("What open projects are there for Dune Harbor?", "Projects open to join", []),
+            ]
+            cases.extend((f"What projects does {entry['name']} have?", "Project roster",
+                          [p for p in projects if p["client_id"] == entry["client_id"]]) for entry in self.company["clients"])
+            for question, heading, expected in cases:
+                for endpoint in ("search", "answers"):
+                    with self.subTest(question=question, endpoint=endpoint):
+                        response = client.post(f"/v1/{endpoint}", json={"question": question}, headers=self.headers())
+                        self.assertEqual(response.status_code, 200)
+                        result = response.json()
+                        self.assertEqual(result["status"], "answered" if endpoint == "answers" else "evidence_found")
+                        names = {p["name"] for p in projects if p["name"] in result["answer"]}
+                        self.assertEqual(names, {p["name"] for p in expected})
+                        citation = result["sources"][0]["citation"]
+                        self.assertEqual(citation["locator"]["heading"], heading)
+                        self.assertEqual(client.get(self.source_url("doc_033"), headers=self.headers()).status_code, 200)
+            count = client.post("/v1/search", json={"question": "How many projects do we have?"}, headers=self.headers()).json()
+            self.assertIn(f"{len(projects)} Meridian projects", count["answer"])
+            for question, value in (
+                ("How many projects are not available?", 11),
+                ("How many projects aren't available?", 11),
+                ("How many projects are not currently available?", 11),
+                ("How many projects are available?", 4),
+                ("How many projects have been completed?", 3),
+            ):
+                for endpoint in ("search", "answers"):
+                    result = client.post(f"/v1/{endpoint}", json={"question": question}, headers=self.headers()).json()
+                    self.assertTrue(result["direct_answer"])
+                    self.assertTrue(result["answer"].startswith(f"{value} "), result)
+                    self.assertNotIn("fictional", result["answer"].lower())
+        model.generate.assert_not_called()
+
+    def test_provisioned_roles_have_different_document_access_without_admin_override(self):
+        from pipelines.api.identity import IdentityStore, initialize
+
+        manager = next(e["employee_id"] for e in self.company["employees"] if "role_manager" in e["role_ids"])
+        sales = next(e["employee_id"] for e in self.company["employees"]
+                     if e["department_id"] == "dep_007" and e["role_ids"] == ["role_employee"])
+        with tempfile.TemporaryDirectory() as directory:
+            db = Path(directory) / "accounts.sqlite3"
+            initialize(db)
+            store = IdentityStore(db)
+            app = create_app(SilverSearch(self.silver, self.company), identity_store=store)
+            password = "test-fixture-password"
+            for identity, can_open in ((self.ordinary, False), (self.admin, False), (manager, True),
+                                       (self.reviewer, True), (sales, True)):
+                with self.subTest(identity=identity), TestClient(app, base_url="http://127.0.0.1") as client:
+                    login = {"username": identity, "password": password}
+                    self.assertEqual(client.post("/v1/session/login", json=login).status_code, 401)
+                    store.create_account(identity, identity, password)
+                    self.assertEqual(client.post("/v1/session/login", json=login).status_code, 200)
+                    self.assertEqual(client.get(self.source_url("doc_032")).status_code, 200)
+                    restricted = client.get(self.source_url("doc_005"))
+                    self.assertEqual(restricted.status_code, 200 if can_open else 404)
+                    portfolio = client.post("/v1/search", json={"question": "Client portfolio"}).json()
+                    self.assertEqual(bool(portfolio["sources"]), can_open)
+                    owners = client.post("/v1/search", json={"question": "Who are the client account owners?"}).json()
+                    self.assertEqual(bool(owners["sources"]), can_open)
+                    self.assertEqual(client.get(self.source_url("doc_019")).status_code, 200 if identity == self.ordinary else 404)
+
+    def test_optional_web_build_serves_files_without_bypassing_api_routes(self):
+        with tempfile.TemporaryDirectory() as directory:
+            web = Path(directory)
+            (web / "index.html").write_text("<h1>NexusAI fixture build</h1>", encoding="utf-8")
+            app = create_app(SilverSearch(self.silver, self.company), fixture_identity=True, web_dir=web)
+            with TestClient(app, base_url="http://127.0.0.1") as client:
+                self.assertIn("NexusAI fixture build", client.get("/").text)
+                self.assertEqual(client.get("/health").json(), {"status": "ready"})
+                self.assertEqual(client.post("/v1/search", json=GENERAL).status_code, 401)
+
     def test_health_and_openapi_paths(self):
         with self.client() as client:
             health = client.get("/health")
@@ -226,7 +390,7 @@ class APIAccessTests(NexusAITestFixture):
                 self.assertEqual(missing.status_code, 404)
 
     def test_parallel_alternating_employees_do_not_share_source_results(self):
-        app = create_app(SilverSearch(self.silver, self.company))
+        app = create_app(SilverSearch(self.silver, self.company), fixture_identity=True)
         actors = [self.reviewer, self.ordinary, self.admin, self.reviewer, self.ordinary]
         expected = [200, 404, 404, 200, 404]
 

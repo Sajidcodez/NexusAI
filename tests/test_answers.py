@@ -2,9 +2,10 @@ import importlib
 import importlib.util
 import json
 import unittest
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
-from pipelines.answers.grounded import synthesize
+from pipelines.answers.grounded import ANSWER_SCHEMA, AnswerProviderFailed, AnswerProviderUnavailable, synthesize
+from pipelines.answers.ollama_provider import OllamaAnswerModel, QWEN_MODEL
 from pipelines.answers.openai_provider import DEFAULT_MODEL, OpenAIAnswerModel
 
 QUOTE = "written Security and client approval"
@@ -86,6 +87,69 @@ class GroundedAnswerTests(unittest.TestCase):
         self.assertEqual(synthesize("question", retrieval(), model)["reason"], "incomplete_model_response")
         model.generate.return_value = {"status": "insufficient_evidence", "claims": []}
         self.assertEqual(synthesize("question", retrieval(), model)["reason"], "model_found_insufficient_evidence")
+
+
+@patch("pipelines.answers.ollama_provider.http.client.HTTPConnection")
+class OllamaAdapterTests(unittest.TestCase):
+    def response(self, transport, **overrides):
+        connection = transport.return_value
+        response = connection.getresponse.return_value
+        response.status = 200
+        response.read.return_value = json.dumps(dict({
+            "model": QWEN_MODEL, "done": True, "done_reason": "stop",
+            "message": {"role": "assistant", "content": json.dumps(valid_response())},
+            "prompt_eval_count": 120, "eval_count": 37,
+        }, **overrides)).encode()
+        return connection, response
+
+    def test_generation_uses_loopback_and_validated_evidence(self, transport):
+        connection, _ = self.response(transport)
+        usage = []
+        model = OllamaAnswerModel(port=11435, on_usage=usage.append)
+        result = synthesize("Who approves an upload?", retrieval(), model)
+        self.assertEqual(result["model"], QWEN_MODEL)
+        self.assertEqual(result["sources"][0]["citation"]["document_id"], "doc_003")
+        transport.assert_called_once_with("127.0.0.1", 11435, timeout=50)
+        self.assertEqual(connection.request.call_args.args, ("POST", "/api/chat"))
+        payload = json.loads(connection.request.call_args.kwargs["body"])
+        self.assertEqual(payload["format"], ANSWER_SCHEMA)
+        self.assertIs(payload["think"], False)
+        self.assertEqual(json.loads(payload["messages"][1]["content"])["evidence"][0]["excerpt"],
+                         retrieval()["sources"][0]["excerpt"])
+        self.assertEqual(usage, [{"input_tokens": 120, "cached_input_tokens": 0, "output_tokens": 37}])
+        connection.close.assert_called_once()
+
+    def test_incomplete_and_invalid_responses_abstain(self, transport):
+        for overrides in ({"done_reason": "length"}, {"message": {"role": "assistant", "content": "{"}}):
+            with self.subTest(overrides=overrides):
+                self.response(transport, **overrides)
+                result = synthesize("Who approves an upload?", retrieval(), OllamaAnswerModel())
+                self.assertEqual(result["reason"], "incomplete_model_response")
+
+    def test_project_planner_sends_only_the_question_and_checks_the_schema(self, transport):
+        model = OllamaAnswerModel()
+        for payload, accepted in [({"scope": "not_open", "count": True, "client": ""}, True),
+                                  ({"scope": "internal_record", "count": True, "client": ""}, False),
+                                  ({"scope": "all", "count": "no", "client": ""}, False)]:
+            with self.subTest(payload=payload):
+                connection, _ = self.response(transport, message={"role": "assistant", "content": json.dumps(payload)})
+                question = "How many projects have stopped taking new people?"
+                plan = model.plan_project_lookup(question)
+                self.assertEqual(plan, payload if accepted else None)
+                request = json.loads(connection.request.call_args.kwargs["body"])
+                self.assertEqual(json.loads(request["messages"][1]["content"]), {"question": question})
+
+    def test_unavailable_or_redirected_daemon_does_not_fall_back(self, transport):
+        connection, response = self.response(transport)
+        for status, error in ((404, AnswerProviderUnavailable), (307, AnswerProviderFailed)):
+            with self.subTest(status=status):
+                response.status = status
+                with self.assertRaises(error):
+                    OllamaAnswerModel().generate({})
+        connection.request.side_effect = ConnectionRefusedError
+        with self.assertRaises(AnswerProviderUnavailable):
+            OllamaAnswerModel().generate({})
+        self.assertEqual(connection.request.call_count, 3)
 
 
 @unittest.skipUnless(importlib.util.find_spec("openai"), "OpenAI SDK is optional")

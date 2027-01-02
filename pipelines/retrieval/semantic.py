@@ -3,6 +3,7 @@
 import hashlib
 import json
 from collections import defaultdict
+from collections.abc import Sequence
 from io import BytesIO
 from pathlib import Path
 
@@ -13,6 +14,7 @@ from pipelines.retrieval.minilm import MODEL_DIRECTORY, MiniLM
 VECTOR_CACHE = Path("data/gold/minilm")
 MIN_SIMILARITY = 0.43
 FUSION_K = 20
+REWRITE_WEIGHT = 0.5
 
 
 def _hash(value) -> str:
@@ -80,10 +82,10 @@ class SemanticRanker:
         return [rowid for rowid, _ in candidates[:200]]
 
 
-def fuse(keyword: list[int], semantic: list[int]) -> list[int]:
+def fuse(keyword: list[int], semantic: list[int], supplemental: Sequence[int] = ()) -> list[int]:
     """Combine keyword and embedding rankings without comparing raw scores."""
     scores = defaultdict(float)
-    for ranking in (keyword, semantic):
+    for weight, ranking in ((1.0, keyword), (1.0, semantic), (REWRITE_WEIGHT, supplemental)):
         for rank, rowid in enumerate(ranking, 1):
-            scores[rowid] += 1 / (FUSION_K + rank)
+            scores[rowid] += weight / (FUSION_K + rank)
     return sorted(scores, key=lambda rowid: (-scores[rowid], rowid))

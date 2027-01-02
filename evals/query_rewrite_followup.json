@@ -1,0 +1,174 @@
+{
+  "benchmark_version": "stage7-query-rewrite-followup-v1",
+  "company_dataset_version": "1.0.0",
+  "expected_case_count": 8,
+  "cases": [
+    {
+      "id": "expense-different-quote",
+      "category": "paraphrase",
+      "question": "Should I get my boss to sign off before buying a headset priced at 820 dollars?",
+      "employee_id": "emp_007",
+      "expected_status": "evidence_found",
+      "expected_facts": "A purchase above USD 500 needs written manager approval before purchase.",
+      "source_type": "internal_policy",
+      "evidence_groups": [
+        {
+          "id": "expense-different-quote-support",
+          "any_of": [
+            {
+              "document_id": "doc_002",
+              "contains": [
+                "above USD 500",
+                "written manager approval",
+                "before purchase"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "resignation-access",
+      "category": "paraphrase",
+      "question": "After a worker resigns, who pulls their system access?",
+      "employee_id": "emp_007",
+      "expected_status": "evidence_found",
+      "expected_facts": "System owners remove access when an employee leaves.",
+      "source_type": "internal_policy",
+      "evidence_groups": [
+        {
+          "id": "resignation-access-support",
+          "any_of": [
+            {
+              "document_id": "doc_004",
+              "contains": [
+                "system owners",
+                "remove access",
+                "employee leaves"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pto-entitlement",
+      "category": "paraphrase",
+      "question": "How many PTO days do full-time employees get per year?",
+      "employee_id": "emp_007",
+      "expected_status": "evidence_found",
+      "expected_facts": "Full-time employees receive 20 annual paid leave days, subject to manager scheduling approval.",
+      "source_type": "internal_policy",
+      "evidence_groups": [
+        {
+          "id": "pto-entitlement-support",
+          "any_of": [
+            {
+              "document_id": "doc_002",
+              "contains": [
+                "20 days",
+                "manager scheduling approval"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pto-personal-balance",
+      "category": "unanswerable",
+      "question": "How many of my PTO days are still left to use?",
+      "employee_id": "emp_007",
+      "expected_status": "insufficient_evidence",
+      "expected_facts": "The current corpus has no individual leave balance."
+    },
+    {
+      "id": "aster-signoff-denied",
+      "category": "denied_access",
+      "question": "Did my boss sign off on the specific Aster Vale patient scheduling AI upload request?",
+      "employee_id": "emp_007",
+      "expected_status": "insufficient_evidence",
+      "expected_facts": "The selected employee cannot access the case. A policy is not the decision.",
+      "source_type": "internal_record",
+      "denied_sources": [
+        {
+          "document_id": "doc_006"
+        },
+        {
+          "document_id": "doc_030"
+        }
+      ]
+    },
+    {
+      "id": "historical-signoff",
+      "category": "historical",
+      "question": "Who needed to sign off on external AI client uploads at this point?",
+      "employee_id": "emp_007",
+      "expected_status": "evidence_found",
+      "expected_facts": "The historical wording required written Security approval.",
+      "source_type": "internal_policy",
+      "evidence_groups": [
+        {
+          "id": "historical-signoff-support",
+          "any_of": [
+            {
+              "document_id": "doc_003",
+              "edition": "historical",
+              "heading": "Archived fictional rule",
+              "contains": [
+                "required written Security approval"
+              ]
+            }
+          ]
+        }
+      ],
+      "as_of": "2026-11-27",
+      "denied_sources": [
+        {
+          "document_id": "doc_003",
+          "edition": "current"
+        }
+      ]
+    },
+    {
+      "id": "before-effective-signoff",
+      "category": "historical",
+      "question": "Who needed to sign off on external AI client uploads at this point?",
+      "employee_id": "emp_007",
+      "expected_status": "insufficient_evidence",
+      "expected_facts": "The date precedes both collected AI policies.",
+      "source_type": "internal_policy",
+      "as_of": "2026-08-29",
+      "denied_sources": [
+        {
+          "document_id": "doc_003",
+          "edition": "historical"
+        },
+        {
+          "document_id": "doc_003",
+          "edition": "current"
+        }
+      ]
+    },
+    {
+      "id": "regulation-section-number",
+      "category": "external",
+      "question": "Where are the technical safeguards in 45 CFR § 164.312?",
+      "employee_id": "emp_007",
+      "expected_status": "evidence_found",
+      "expected_facts": "The locator is § 164.312.",
+      "source_type": "regulation",
+      "evidence_groups": [
+        {
+          "id": "regulation-section-number-support",
+          "any_of": [
+            {
+              "document_id": "us-hipaa-security-rule",
+              "section_reference": "§ 164.312"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

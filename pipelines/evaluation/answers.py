@@ -13,7 +13,7 @@ from statistics import median
 from time import perf_counter
 
 from pipelines.answers.grounded import PROMPT_VERSION, AnswerModel, synthesize
-from pipelines.answers.openai_provider import OpenAIAnswerModel
+from pipelines.answers.providers import ANSWER_PROVIDERS, DEFAULT_OLLAMA_PORT, create_answer_model
 from pipelines.artifacts import write_atomically
 from pipelines.evaluation.benchmark import (
     _entry_refs, _matches_evidence, _matches_source, _validate_cases, _verified_excerpt,
@@ -205,7 +205,7 @@ def run_answers(dataset: Path, company_path: Path, silver: Path, provider: Answe
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     operation = parser.add_mutually_exclusive_group(required=True)
-    operation.add_argument("--live", action="store_true", help="Send authorized excerpts to the OpenAI API")
+    operation.add_argument("--live", action="store_true", help="Generate answers using authorized excerpts")
     operation.add_argument("--grade-report", type=Path, help="Summarize an existing report with filled human verdicts")
     parser.add_argument("--cases", type=Path, default=Path("evals/stage6_cases.json"))
     parser.add_argument("--company", type=Path, default=Path("data/company/meridian.json"))
@@ -213,6 +213,8 @@ def main() -> None:
     parser.add_argument("--output", type=Path, default=Path("data/evals/stage6-live-answers.json"))
     parser.add_argument("--k", type=int, default=3)
     parser.add_argument("--mode", choices=("keyword", "hybrid"), default="hybrid")
+    parser.add_argument("--answer-provider", choices=ANSWER_PROVIDERS, default="ollama")
+    parser.add_argument("--ollama-port", type=int, default=DEFAULT_OLLAMA_PORT)
     parser.add_argument("--model-dir", type=Path, default=MODEL_DIRECTORY)
     parser.add_argument("--vector-cache", type=Path, default=VECTOR_CACHE)
     parser.add_argument("--input-rate", type=Decimal, help="USD per million input tokens")
@@ -224,19 +226,23 @@ def main() -> None:
             report = json.loads(args.grade_report.read_bytes())
             print(json.dumps(summarize_reviews(report["cases"]), indent=2))
             return
-        if not os.getenv("OPENAI_API_KEY"):
+        if args.answer_provider == "openai" and not os.getenv("OPENAI_API_KEY"):
             raise ValueError("Set OPENAI_API_KEY before running the live answer benchmark.")
         rates = None
         if any(rate is not None for rate in (args.input_rate, args.cached_input_rate, args.output_rate)):
+            if args.answer_provider == "ollama":
+                raise ValueError("Per-token rates apply only to the hosted answer provider.")
             if args.input_rate is None or args.output_rate is None:
                 raise ValueError("Provide both --input-rate and --output-rate for a cost estimate.")
             cached = args.cached_input_rate if args.cached_input_rate is not None else args.input_rate
             rates = Rates(args.input_rate, cached, args.output_rate)
         usage = []
-        provider = OpenAIAnswerModel(on_usage=usage.append)
+        provider = create_answer_model(args.answer_provider, ollama_port=args.ollama_port, on_usage=usage.append)
         semantic = SemanticRanker(args.model_dir, args.vector_cache) if args.mode == "hybrid" else None
         report = run_answers(args.cases, args.company, args.silver, provider, k=args.k, semantic=semantic,
                              usage_events=usage, rates=rates)
+        if args.answer_provider == "ollama":
+            report["summary"]["estimated_api_cost_usd"] = "0"
         write_atomically(args.output, (json.dumps(report, indent=2, ensure_ascii=False) + "\n").encode())
     except (ValueError, OSError, KeyError, sqlite3.Error, InvalidOperation) as error:
         parser.exit(1, f"Error: {error}\n")

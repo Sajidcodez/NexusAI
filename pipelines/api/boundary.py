@@ -7,7 +7,7 @@ from starlette.responses import JSONResponse
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 MAX_JSON_BYTES = 32 * 1024
-_JSON_POSTS = {"/v1/search", "/v1/answers"}
+_JSON_POSTS = {"/v1/search", "/v1/answers", "/v1/session/login"}
 
 
 def error_response(status: int, code: str) -> JSONResponse:

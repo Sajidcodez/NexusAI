@@ -6,6 +6,7 @@ from datetime import date
 from pathlib import Path
 from unittest.mock import Mock
 
+from pipelines.answers.grounded import synthesize
 from pipelines.retrieval.search import SilverSearch
 from pipelines.synthetic.company import generate_company, serialize
 
@@ -69,6 +70,44 @@ class RetrievalTests(unittest.TestCase):
         person = compliance["employee_id"]
         self.assertEqual(service.search(person, "Obsidian renewal")["sources"][0]["citation"]["document_id"], "doc_005")
         self.assertIsNotNone(service.lookup_source(person, "doc_005", "restricted"))
+
+    def test_company_directory_questions_respect_access_and_ignore_unrelated_passages(self):
+        portfolio = "| Aster Vale Health | Healthcare |\n| Iris Beacon Health | Healthcare |"
+        self.add_record("doc_005", "restricted", [
+            {"heading": "2. Client portfolio and accountable contacts", "text": portfolio},
+            {"heading": "Project closure", "text": "Clients must review project closure and availability."},
+        ], roles=["role_compliance"])
+        self.add_record("public-fixture", "current", [
+            {"text": "Clients and available projects are operating-system connections and packages."},
+        ], external=True)
+        service = self.service()
+        compliance = next(e["employee_id"] for e in self.company["employees"] if "role_compliance" in e["role_ids"])
+        for employee in ("emp_007", compliance):
+            for question in ("What projects are available?", "Who are all the clients and what projects are available?"):
+                with self.subTest(employee=employee, question=question):
+                    self.assertEqual(service.search(employee, question)["sources"], [])
+        self.assertEqual(service.search("emp_007", "Client portfolio")["sources"], [])
+        self.assertEqual(service.search(compliance, "Client portfolio", source_type="guidance")["sources"], [])
+        result = service.search(compliance, "Client portfolio")
+        self.assertEqual([source["excerpt"] for source in result["sources"]], [portfolio])
+
+    def test_employee_roster_is_complete_cited_and_scoped_to_the_snapshot(self):
+        roster = "## Employee roster\n\n" + "\n".join(f"- {e['employee_id']}" for e in self.company["employees"])
+        self.add_record("doc_031", "roster", [{"heading": "Employee roster", "text": roster}],
+                        effective="2026-12-28", knowledge_type="internal_reference")
+        service = self.service()
+        result = service.search("emp_007", "Who are all the employees?", limit=1)
+        self.assertEqual(result["sources"][0]["excerpt"], roster)
+        self.assertEqual(result["sources"][0]["citation"]["document_id"], "doc_031")
+        self.assertIsNotNone(service.lookup_source("emp_007", "doc_031", "roster"))
+        model = Mock()
+        answer = synthesize("Who are all the employees?", result, model)
+        self.assertEqual(answer["status"], "answered")
+        self.assertEqual(answer["answer"].splitlines()[-1], "- emp_100")
+        model.generate.assert_not_called()
+        self.assertEqual(service.search("emp_007", "Who are all the employees?", source_type="guidance")["sources"], [])
+        self.assertEqual(service.search("emp_007", "Who are all the employees?", as_of=date(2026, 12, 27))["sources"], [])
+        self.assertEqual(service.search("emp_007", "Which employees are eligible for paid leave?")["sources"], [])
 
     def test_switches_editions_at_effective_date_and_excludes_successor_excerpt(self):
         self.add_record("doc_003", "archived", [
@@ -182,3 +221,30 @@ class RetrievalTests(unittest.TestCase):
         search = SilverSearch(self.silver, self.company, evidence_checks=True)
         result = search.search("emp_007", "What is my personal remaining vacation balance?")
         self.assertEqual(result["status"], "insufficient_evidence")
+
+    def test_rewrite_filters_access_and_passes_the_policy_query_to_reranking(self):
+        self.add_record("doc_002", "current", [
+            {"heading": "Expenses and purchases",
+             "text": "Expenses above USD 500 require written manager approval before purchase."},
+        ])
+        self.add_record("doc_005", "restricted", [
+            {"text": "Expense purchase written manager approval before purchase is confidential."},
+        ], roles=["role_compliance"])
+        self.service()
+        reranker = Mock()
+        reranker.rank.side_effect = lambda question, ranks, rows: ranks
+        service = SilverSearch(self.silver, self.company, rewrite_queries=True, reranker=reranker)
+        result = service.search("emp_007", "Do I need my boss to sign off before I buy gear priced at 820 dollars?",
+                                source_type="internal_policy")
+        self.assertTrue(result["query_rewrite_applied"])
+        self.assertEqual([item["citation"]["document_id"] for item in result["sources"]], ["doc_002"])
+        question, _, rows = reranker.rank.call_args.args
+        self.assertIn("written manager approval", question)
+        self.assertTrue(all("confidential" not in row[-1] for row in rows))
+
+    def test_rewrite_keeps_personal_evidence_requirements(self):
+        self.add_record("doc_002", "current", [{"text": "Full-time employees get 20 paid leave days."}])
+        self.service()
+        service = SilverSearch(self.silver, self.company, rewrite_queries=True)
+        answer = service.search("emp_007", "How many of my PTO days are left?")
+        self.assertEqual(answer["status"], "insufficient_evidence")

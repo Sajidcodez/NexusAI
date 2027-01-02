@@ -2,6 +2,7 @@ import copy
 import json
 import tempfile
 import unittest
+from collections import Counter
 from pathlib import Path
 
 from jsonschema import Draft202012Validator
@@ -11,6 +12,7 @@ from pipelines.synthetic.documents import (
     NOTICE, ROOT, SPECS, _manifest, _render, can_read, generate_documents, sha256,
     validate_directory, validate_document, write_documents,
 )
+from pipelines.synthetic.projects import load_projects
 
 
 class DocumentTests(unittest.TestCase):
@@ -25,12 +27,34 @@ class DocumentTests(unittest.TestCase):
                 Draft202012Validator.check_schema(json.loads((ROOT / 'schemas' / filename).read_text()))
 
     def test_complete_detailed_grounded_batch(self):
-        self.assertEqual(len(self.documents), 31)
+        self.assertEqual(len(self.documents), 34)
         facts = {f['fact_id']: f for f in self.company['policy_facts']}
         for metadata, body in self.documents:
             with self.subTest(title=metadata['title']):
                 self.assertIn(NOTICE, body)
-                if metadata['status'] == 'draft':
+                if metadata['document_id'] == 'doc_031':
+                    self.assertEqual(body.count('\n- '), len(self.company['employees']))
+                    for employee in self.company['employees']:
+                        self.assertIn(f"{employee['name']} ({employee['employee_id']})", body)
+                        self.assertNotIn(employee['email'], body)
+                    self.assertEqual(metadata['effective_date'], self.company['as_of_date'])
+                    self.assertEqual(metadata['access']['audience'], 'all_employees')
+                elif metadata['document_id'] == 'doc_032':
+                    for client in self.company['clients']:
+                        self.assertIn(f"{client['name']} ({client['client_id']})", body)
+                        self.assertNotIn(client['account_owner_employee_id'], body)
+                    self.assertNotIn('Data categories', body)
+                    self.assertIn('Admin is an application role', body)
+                    self.assertEqual(metadata['access']['audience'], 'all_employees')
+                elif metadata['document_id'] == 'doc_033':
+                    projects = load_projects(self.company)
+                    counts = Counter(project['client_id'] for project in projects)
+                    self.assertEqual(set(counts), {client['client_id'] for client in self.company['clients']})
+                    self.assertTrue(all(1 <= count <= 2 for count in counts.values()))
+                    self.assertEqual(metadata['access']['audience'], 'all_employees')
+                    self.assertEqual(metadata['effective_date'], self.company['as_of_date'])
+                    self.assertTrue(all(f"({project['project_id']})" in body for project in projects))
+                elif metadata['status'] == 'draft':
                     self.assertGreater(len(body.split()), 700)
                     self.assertGreaterEqual(body.count('\n## '), 7)
                 else:
@@ -133,7 +157,7 @@ class DocumentTests(unittest.TestCase):
             (output / 'manifest.json').write_text(serialize(original_manifest), encoding='utf-8')
             self.assertEqual(validate_directory(self.company, output), original_manifest)
             updated = write_documents(self.company, output)
-            self.assertEqual(len(updated['document_versions']), 30)
+            self.assertEqual(len(updated['document_versions']), 33)
             self.assertEqual(len(updated['historical_versions']), 1)
             self.assertEqual(validate_directory(self.company, output), updated)
             old_ai, body = legacy[2]

@@ -10,6 +10,7 @@ from string import Template
 from jsonschema import Draft202012Validator, FormatChecker
 
 from pipelines.synthetic.company import serialize, validate_company
+from pipelines.synthetic.projects import load_projects
 
 ROOT = Path(__file__).resolve().parents[2]
 TEMPLATES = Path(__file__).with_name('templates')
@@ -23,6 +24,14 @@ SPECS = [
 ]
 HISTORICAL_SPEC = ('doc_003', 'historical_ai_policy', 'AI Usage Policy (Archived Edition)',
                    'dep_004', 'internal_policy', [1])
+EMPLOYEE_DIRECTORY_ID = 'doc_031'
+DIRECTORY_SPEC = (EMPLOYEE_DIRECTORY_ID, 'employee_directory', 'Employee Directory', 'dep_005', 'internal_reference', [])
+COMPANY_DIRECTORY_ID = 'doc_032'
+COMPANY_DIRECTORY_SPEC = (COMPANY_DIRECTORY_ID, 'company_directory', 'Company Directory', 'dep_001', 'internal_reference', [])
+PROJECT_DIRECTORY_ID = 'doc_033'
+PROJECT_DIRECTORY_SPEC = (PROJECT_DIRECTORY_ID, 'project_directory', 'Project Directory', 'dep_008', 'internal_reference', [])
+DIRECTORY_VERSIONS = {'1.1.0': DIRECTORY_SPEC, '1.2.0': COMPANY_DIRECTORY_SPEC, '1.3.0': PROJECT_DIRECTORY_SPEC}
+LATEST_MANIFEST_VERSION = '1.3.0'
 
 
 def sha256(text: str) -> str:
@@ -103,8 +112,8 @@ def _render(company: dict, spec: tuple, record: dict | None = None,
         for fid in fact_ids
     )
     template_text = (TEMPLATES / f'{template_name}.md').read_text(encoding='utf-8')
-    effective_date = max(facts[fid]['effective_date'] for fid in fact_ids)
     created_date = company['as_of_date']
+    effective_date = max((facts[fid]['effective_date'] for fid in fact_ids), default=created_date)
     expiry_date = None
     status = 'draft'
     restricted = document_id == 'doc_005'
@@ -117,6 +126,42 @@ def _render(company: dict, spec: tuple, record: dict | None = None,
                    employee_count=len(employees), department_count=len(departments), client_count=len(company['clients']),
                    as_of_date=company['as_of_date'], owner_name=departments[owner_id]['name'],
                    department_table='\n'.join(department_rows), client_table='\n'.join(client_rows), fact_blocks=fact_blocks)
+    if spec == DIRECTORY_SPEC:
+        roster = []
+        for eid, employee in sorted(employees.items()):
+            department_id = employee['department_id']
+            department = departments[department_id]['name']
+            roster.append(f"- {employee['name']} ({eid}) — {employee['job_title']}, {department}")
+            refs.update({('employees', eid), ('departments', department_id)})
+        context['employee_roster'] = '\n'.join(roster)
+    if spec == COMPANY_DIRECTORY_SPEC:
+        context['client_roster'] = '\n'.join(
+            f"- {client['name']} ({client['client_id']}) — {client['industry']}, {client['country']}"
+            for client in sorted(company['clients'], key=lambda item: item['client_id'])
+        )
+        context['department_roster'] = '\n'.join(
+            f"- {department['name']} ({did}) — led by {employees[department['head_employee_id']]['name']}"
+            for did, department in sorted(departments.items())
+        )
+        refs.update(('clients', client['client_id']) for client in company['clients'])
+        refs.update(('departments', did) for did in departments)
+        refs.update(('employees', department['head_employee_id']) for department in departments.values())
+        refs.update(('roles', role['role_id']) for role in company['roles'])
+    if spec == PROJECT_DIRECTORY_SPEC:
+        projects = load_projects(company)
+        clients = {client['client_id']: client['name'] for client in company['clients']}
+        roster = {project['project_id']: (
+            f"- {project['name']} ({project['project_id']}) — {clients[project['client_id']]} · "
+            f"{project['status']}. {project['summary']}"
+        ) for project in projects}
+        for label, group in (
+            ('project', projects),
+            ('open', [project for project in projects if project['status'] == 'Open for staffing']),
+            ('active', [project for project in projects if project['status'] == 'In progress']),
+        ):
+            context[f'{label}_count'] = len(group)
+            context[f'{label}_roster'] = '\n'.join(roster[project['project_id']] for project in group)
+        refs.update(('clients', project['client_id']) for project in projects)
     if template_name == 'historical_ai_policy':
         status = 'superseded'
         expiry_date = effective_date
@@ -166,12 +211,14 @@ def _render(company: dict, spec: tuple, record: dict | None = None,
     )
     if record is not None:
         metadata['provenance']['record_spec_sha256'] = sha256(serialize(record))
+    if spec == PROJECT_DIRECTORY_SPEC:
+        metadata['provenance']['record_spec_sha256'] = sha256(serialize(projects))
     edition = 2 if predecessor else 1
     metadata['version_id'] = f"{document_id}_v{edition}_{sha256(serialize(metadata))[:16]}"
     return metadata, body
 
 
-def _render_corpus(company: dict, legacy: bool = False) -> list[tuple[dict, str]]:
+def _render_corpus(company: dict, legacy: bool = False, *, manifest_version: str = LATEST_MANIFEST_VERSION) -> list[tuple[dict, str]]:
     if legacy:
         return [_render(company, spec) for spec in SPECS]
     history = _render(company, HISTORICAL_SPEC)
@@ -185,6 +232,7 @@ def _render_corpus(company: dict, legacy: bool = False) -> list[tuple[dict, str]
         documents.append(_render(company, spec, record=record))
     if [metadata['document_id'] for metadata, _ in documents] != [f'doc_{i:03}' for i in range(1, 31)]:
         raise ValueError('Corpus must contain one current edition of each document doc_001 through doc_030')
+    documents.extend(_render(company, spec) for version, spec in DIRECTORY_VERSIONS.items() if version <= manifest_version)
     return [*documents, history]
 
 
@@ -220,7 +268,9 @@ def generate_documents(company: dict) -> list[tuple[dict, str]]:
 
 
 def _manifest(company: dict, documents: list[tuple[dict, str]]) -> dict:
-    manifest = dict(schema_version='1.0.0', is_synthetic=True,
+    directory_versions = {spec[0]: version for version, spec in DIRECTORY_VERSIONS.items()}
+    version = max(directory_versions.get(metadata['document_id'], '1.0.0') for metadata, _ in documents)
+    manifest = dict(schema_version=version, is_synthetic=True,
                     dataset_sha256=sha256(serialize(company)), document_versions=[])
     for metadata, _ in documents:
         key = 'historical_versions' if metadata['status'] == 'superseded' else 'document_versions'
@@ -258,7 +308,8 @@ def validate_directory(company: dict, output: Path) -> dict:
     check_schema(manifest, 'document-manifest.schema.json')
     if manifest['dataset_sha256'] != sha256(serialize(company)):
         raise ValueError('Manifest company snapshot mismatch')
-    documents = _render_corpus(company, legacy='historical_versions' not in manifest)
+    documents = _render_corpus(company, legacy='historical_versions' not in manifest,
+                               manifest_version=manifest['schema_version'])
     if manifest != _manifest(company, documents):
         raise ValueError('Manifest does not match the expected document versions and policy history')
     expected = {m['version_id']: (m, content) for m, content in documents}
